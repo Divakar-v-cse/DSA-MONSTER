@@ -34,12 +34,14 @@ export class JwtAuthGuard implements CanActivate {
       const payload = await this.jwt.verifyAsync(token);
       const user = await this.prisma.user.findUnique({
         where: { id: payload.sub },
-        select: { id: true, email: true, username: true, name: true, role: true },
+        select: { id: true, email: true, username: true, name: true, role: true, suspended: true },
       });
       if (!user) throw new UnauthorizedException('Account no longer exists');
+      if (user.suspended) throw new ForbiddenException('This account has been suspended by the administrator.');
       request.user = user;
       return true;
-    } catch {
+    } catch (e) {
+      if (e instanceof ForbiddenException) throw e;
       throw new UnauthorizedException('Session expired or invalid. Please sign in again.');
     }
   }

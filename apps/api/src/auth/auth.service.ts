@@ -1,4 +1,4 @@
-import { ConflictException, Injectable, UnauthorizedException } from '@nestjs/common';
+import { ConflictException, ForbiddenException, Injectable, UnauthorizedException } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { PrismaService } from '../prisma/prisma.service';
 import bcrypt from 'bcryptjs';
@@ -28,6 +28,10 @@ export class AuthService {
   }
 
   async register(dto: RegisterDto) {
+    const portal = await this.prisma.setting.findUnique({ where: { key: 'portal' } });
+    if (portal && (portal.value as any)?.registrationOpen === false) {
+      throw new ForbiddenException({ code: 'REGISTRATION_CLOSED', message: 'New registrations are currently closed by the administrator.' });
+    }
     const email = dto.email.trim().toLowerCase();
     const username = dto.username.trim().toLowerCase();
     const existing = await this.prisma.user.findFirst({
@@ -56,6 +60,7 @@ export class AuthService {
     const id = dto.identifier.trim().toLowerCase();
     const user = await this.prisma.user.findFirst({ where: { OR: [{ email: id }, { username: id }] } });
     if (!user) throw new UnauthorizedException('Incorrect email/username or password');
+    if (user.suspended) throw new ForbiddenException({ code: 'ACCOUNT_SUSPENDED', message: 'This account has been suspended by the administrator.' });
     const valid = await bcrypt.compare(dto.password, user.passwordHash);
     if (!valid) throw new UnauthorizedException('Incorrect email/username or password');
     const accessToken = await this.sign(user);

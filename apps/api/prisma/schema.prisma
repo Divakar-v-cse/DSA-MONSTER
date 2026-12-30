@@ -53,6 +53,9 @@ model User {
   passwordHash   String
   name           String
   role           Role      @default(STUDENT)
+  suspended      Boolean   @default(false)
+  suspendedAt    DateTime?
+  suspendedReason String?
   college        String    @default("Independent")
   bio            String    @default("")
   avatarKey      String    @default("byte")
@@ -914,4 +917,56 @@ model ArenaSubmission {
 
   @@index([userId, problemId])
   @@index([userId, createdAt])
+}
+
+
+// ─────────────────────────────────────────────────────────────────────────────
+// SEPARATE ADMIN PORTAL — PIN-only administrators, their sessions and audit trail.
+// Completely independent from student User rows: a student can never be an admin
+// and no student API can read or write these tables.
+// ─────────────────────────────────────────────────────────────────────────────
+
+model Admin {
+  id             String          @id @default(cuid())
+  name           String
+  role           String          @default("ADMIN")
+  pinHash        String
+  active         Boolean         @default(true)
+  failedAttempts Int             @default(0)
+  lockedUntil    DateTime?
+  lastLoginAt    DateTime?
+  createdAt      DateTime        @default(now())
+  updatedAt      DateTime        @updatedAt
+  sessions       AdminSession[]
+  auditLogs      AdminAuditLog[]
+}
+
+model AdminSession {
+  id         String    @id @default(cuid())
+  adminId    String
+  tokenHash  String    @unique
+  csrfToken  String
+  ip         String?
+  userAgent  String?
+  createdAt  DateTime  @default(now())
+  lastSeenAt DateTime  @default(now())
+  expiresAt  DateTime
+  revokedAt  DateTime?
+  admin      Admin     @relation(fields: [adminId], references: [id], onDelete: Cascade)
+
+  @@index([adminId])
+}
+
+model AdminAuditLog {
+  id        String   @id @default(cuid())
+  adminId   String?
+  adminName String?
+  action    String
+  target    String?
+  detail    Json?
+  ip        String?
+  createdAt DateTime @default(now())
+  admin     Admin?   @relation(fields: [adminId], references: [id], onDelete: SetNull)
+
+  @@index([createdAt])
 }

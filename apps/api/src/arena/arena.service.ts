@@ -140,7 +140,15 @@ export class ArenaService {
     };
   }
 
+  private async assertArenaEnabled() {
+    const row = await this.prisma.setting.findUnique({ where: { key: 'portal' } });
+    if (row && (row.value as any)?.arenaEnabled === false) {
+      throw new ForbiddenException({ code: 'ARENA_DISABLED', message: 'The Problem Solving Arena is temporarily disabled by the administrator.' });
+    }
+  }
+
   private async assertEligible(userId: string) {
+    await this.assertArenaEnabled();
     const m = await this.mastery(userId);
     if (!m.eligible) {
       throw new ForbiddenException({
@@ -156,6 +164,7 @@ export class ArenaService {
   // ------------------------------------------------------------------ catalog
 
   async catalog(userId: string) {
+    await this.assertArenaEnabled();
     const m = await this.mastery(userId);
     const [problems, accepted, attempts] = await Promise.all([
       this.prisma.arenaProblem.findMany({ where: { published: true }, orderBy: [{ level: 'asc' }, { order: 'asc' }], select: { id: true, slug: true, title: true, titleKn: true, level: true, difficulty: true, tags: true, order: true } }),

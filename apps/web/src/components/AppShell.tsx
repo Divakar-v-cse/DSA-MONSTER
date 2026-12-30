@@ -81,7 +81,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   if (loading || !user) return <FullScreenLoader />;
 
   const isAdmin = user.role === 'ADMIN';
-  const nav = isAdmin ? [...NAV, { href: '/admin', label: 'Admin Control', icon: ShieldCheck }] : NAV;
+  const nav = isAdmin ? [...NAV, { href: '/admin/legacy', label: 'Admin Control', icon: ShieldCheck }] : NAV;
 
   const doLogout = async () => {
     await logout();
