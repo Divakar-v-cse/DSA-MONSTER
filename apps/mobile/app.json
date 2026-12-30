@@ -1,0 +1,16 @@
+{
+  "expo": {
+    "name": "DSA MONSTER",
+    "slug": "dsa-monster",
+    "scheme": "dsamonster",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "dark",
+    "backgroundColor": "#07090D",
+    "icon": "./assets/icon.png",
+    "plugins": ["expo-router"],
+    "android": { "package": "com.dsamonster.app" },
+    "ios": { "bundleIdentifier": "com.dsamonster.app" },
+    "web": { "bundler": "metro" }
+  }
+}

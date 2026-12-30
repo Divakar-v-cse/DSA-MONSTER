@@ -1,0 +1,850 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  STUDENT
+  ADMIN
+}
+
+enum Difficulty {
+  EASY
+  MEDIUM
+  HARD
+}
+
+enum SubmissionStatus {
+  PENDING
+  ACCEPTED
+  WRONG_ANSWER
+  TIME_LIMIT_EXCEEDED
+  MEMORY_LIMIT_EXCEEDED
+  RUNTIME_ERROR
+  COMPILE_ERROR
+  INTERNAL_ERROR
+}
+
+enum ProgressStatus {
+  NOT_STARTED
+  IN_PROGRESS
+  COMPLETED
+}
+
+enum RoomStatus {
+  WAITING
+  ONGOING
+  FINISHED
+}
+
+enum RoomMode {
+  SOLO_RACE
+  TEAM_BATTLE
+}
+
+model User {
+  id             String    @id @default(cuid())
+  email          String    @unique
+  username       String    @unique
+  passwordHash   String
+  name           String
+  role           Role      @default(STUDENT)
+  college        String    @default("Independent")
+  bio            String    @default("")
+  avatarKey      String    @default("byte")
+  avatarConfig   Json      @default("{}")
+  xp             Int       @default(0)
+  coins          Int       @default(120)
+  level          Int       @default(1)
+  streak         Int       @default(0)
+  bestStreak     Int       @default(0)
+  selectedLanguage String?
+  evolutionPoints  Int       @default(0)
+  lastActiveDate DateTime?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  progress       Progress[]
+  submissions    Submission[]
+  xpEvents       XpEvent[]
+  achievements   UserAchievement[]
+  missions       UserMission[]
+  quests         UserQuest[]
+  bossWins       BossCompletion[]
+  skills         UserSkill[]
+  inventory      UserInventory[]
+  following      Friendship[]     @relation("Follower")
+  followers      Friendship[]     @relation("Following")
+  hostedRooms    Room[]           @relation("Host")
+  roomEntries    RoomParticipant[]
+  mentorMessages MentorMessage[]
+  trackProgress  TrackProgress[]
+  topicCompletions TopicCompletion[]
+  trackSubmissions TrackSubmission[]
+  masteryProgress         MasteryProgress[]
+  masteryTopicCompletions MasteryTopicCompletion[]
+  masterySubmissions      MasterySubmission[]
+  masteryExamAttempts     MasteryExamAttempt[]
+  masteryLevelCompletions MasteryLevelCompletion[]
+
+  @@index([xp])
+  @@index([college])
+}
+
+// ───────────────────────── STEP-BY-STEP LANGUAGE TRACKS ─────────────────────────
+
+model Language {
+  id          String          @id
+  key         String          @unique
+  name        String
+  tagline     String
+  description String
+  color       String
+  color2      String
+  icon        String
+  order       Int
+  modules     TrackModule[]
+  topics      TrackTopic[]
+  problems    TrackProblem[]
+  progress    TrackProgress[]
+  completions TopicCompletion[]
+}
+
+model TrackModule {
+  id          String       @id
+  languageId  String
+  order       Int
+  title       String
+  titleKn     String
+  description String
+  icon        String
+  language    Language     @relation(fields: [languageId], references: [id], onDelete: Cascade)
+  topics      TrackTopic[]
+
+  @@unique([languageId, order])
+}
+
+model TrackTopic {
+  id              String            @id
+  languageId      String
+  moduleId        String
+  slug            String
+  order           Int
+  title           String
+  titleKn         String
+  summary         String
+  summaryKn       String
+  minutes         Int               @default(15)
+  xpReward        Int               @default(100)
+  evolutionPoints Int               @default(10)
+  content         Json
+  published       Boolean           @default(true)
+  language        Language          @relation(fields: [languageId], references: [id], onDelete: Cascade)
+  module          TrackModule       @relation(fields: [moduleId], references: [id], onDelete: Cascade)
+  problems        TrackProblem[]
+  progress        TrackProgress[]
+  completions     TopicCompletion[]
+
+  @@unique([languageId, order])
+  @@unique([languageId, slug])
+  @@index([moduleId, order])
+}
+
+model TrackProblem {
+  id             String           @id @default(cuid())
+  topicId        String
+  kind            String            @default("LOGIC")
+  languageId     String
+  slug           String
+  title          String
+  titleKn        String           @default("")
+  difficulty     Difficulty       @default(EASY)
+  statement      String
+  statementKn    String           @default("")
+  inputFormat    String
+  outputFormat   String
+  constraints    String
+  examples       Json
+  hints          Json
+  starterCode    Json
+  xpReward       Int              @default(40)
+  order          Int              @default(1)
+  isChallenge    Boolean          @default(false)
+  published      Boolean          @default(true)
+  createdAt      DateTime         @default(now())
+  topic          TrackTopic       @relation(fields: [topicId], references: [id], onDelete: Cascade)
+  language       Language         @relation(fields: [languageId], references: [id], onDelete: Cascade)
+  testCases      TrackTestCase[]
+  submissions    TrackSubmission[]
+
+  @@unique([languageId, slug])
+  @@index([topicId, order])
+  @@index([languageId])
+}
+
+model TrackTestCase {
+  id             String       @id @default(cuid())
+  problemId      String
+  input          String
+  expectedOutput String
+  isSample       Boolean      @default(false)
+  explanation    String?
+  order          Int          @default(0)
+  problem        TrackProblem @relation(fields: [problemId], references: [id], onDelete: Cascade)
+
+  @@index([problemId, order])
+}
+
+model TrackProgress {
+  id              String         @id @default(cuid())
+  userId          String
+  languageId      String
+  topicId         String
+  status          ProgressStatus @default(IN_PROGRESS)
+  conceptDone     Boolean        @default(false)
+  visualDone      Boolean        @default(false)
+  codeDone        Boolean        @default(false)
+  practiceDone    Boolean        @default(false)
+  teacherDone     Boolean        @default(false)
+  logicPassed     Boolean        @default(false)
+  masteryPassed   Boolean        @default(false)
+  teacherAttempts Int            @default(0)
+  masteryAttempts Int            @default(0)
+  bestMasteryScore Int           @default(0)
+  lastMasteryAt   DateTime?
+  masteryResults  Json?
+  exerciseResults Json?
+  startedAt       DateTime       @default(now())
+  updatedAt       DateTime       @updatedAt
+  completedAt     DateTime?
+  user            User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  language        Language       @relation(fields: [languageId], references: [id], onDelete: Cascade)
+  topic           TrackTopic     @relation(fields: [topicId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, topicId])
+  @@index([userId, languageId])
+}
+
+model TopicCompletion {
+  id              String     @id @default(cuid())
+  userId          String
+  languageId      String
+  topicId         String
+  badgeKey        String
+  xpAwarded       Int
+  evolutionPoints Int        @default(10)
+  completedAt     DateTime   @default(now())
+  user            User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  language        Language   @relation(fields: [languageId], references: [id], onDelete: Cascade)
+  topic           TrackTopic @relation(fields: [topicId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, topicId])
+  @@index([userId, languageId])
+}
+
+model TrackSubmission {
+  id           String           @id @default(cuid())
+  userId       String
+  problemId    String
+  language     String
+  sourceCode   String
+  status       SubmissionStatus
+  passedTests  Int              @default(0)
+  totalTests   Int              @default(0)
+  runtimeMs    Float?
+  memoryKb     Int?
+  errorMessage String?
+  results      Json?
+  createdAt    DateTime         @default(now())
+  user         User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  problem      TrackProblem     @relation(fields: [problemId], references: [id], onDelete: Cascade)
+
+  @@index([userId, problemId])
+  @@index([createdAt])
+}
+
+model World {
+  id             String    @id
+  slug           String    @unique
+  order          Int
+  title          String
+  titleKn        String
+  subtitle       String
+  description    String
+  descriptionKn  String
+  accent         String
+  accent2        String
+  art            String
+  icon           String
+  minLevel       Int       @default(1)
+  estimatedHours Int       @default(2)
+  tags           String[]  @default([])
+  published      Boolean   @default(true)
+  lessons        Lesson[]
+  problems       Problem[]
+  bossBattle     BossBattle?
+  skills         Skill[]
+}
+
+model Lesson {
+  id          String   @id
+  worldId     String
+  slug        String   @unique
+  order       Int
+  title       String
+  titleKn     String
+  summary     String
+  summaryKn   String
+  content     Json
+  xpReward    Int      @default(60)
+  minutes     Int      @default(12)
+  published   Boolean  @default(true)
+  world       World    @relation(fields: [worldId], references: [id], onDelete: Cascade)
+  progress    Progress[]
+  problems    Problem[]
+
+  @@index([worldId, order])
+}
+
+model Problem {
+  id             String     @id @default(cuid())
+  slug           String     @unique
+  title          String
+  titleKn        String     @default("")
+  difficulty     Difficulty @default(EASY)
+  statement      String
+  statementKn    String     @default("")
+  inputFormat    String
+  outputFormat   String
+  constraints    String
+  examples       Json
+  hints          Json
+  starterCode    Json
+  topics         String[]   @default([])
+  xpReward       Int        @default(50)
+  worldId        String?
+  lessonId       String?
+  isBoss         Boolean    @default(false)
+  isDaily        Boolean    @default(false)
+  editorial      String     @default("")
+  timeLimitMs    Int        @default(2000)
+  memoryLimitMb  Int        @default(128)
+  published      Boolean    @default(true)
+  order          Int        @default(0)
+  createdAt      DateTime   @default(now())
+  updatedAt      DateTime   @updatedAt
+  world          World?     @relation(fields: [worldId], references: [id], onDelete: SetNull)
+  lesson         Lesson?    @relation(fields: [lessonId], references: [id], onDelete: SetNull)
+  testCases      TestCase[]
+  submissions    Submission[]
+  bossBattle     BossBattle?
+  rooms          Room[]
+
+  @@index([difficulty])
+  @@index([worldId])
+}
+
+model TestCase {
+  id             String  @id @default(cuid())
+  problemId      String
+  input          String
+  expectedOutput String
+  isSample       Boolean @default(false)
+  explanation    String?
+  order          Int     @default(0)
+  problem        Problem @relation(fields: [problemId], references: [id], onDelete: Cascade)
+
+  @@index([problemId, order])
+}
+
+model Submission {
+  id           String           @id @default(cuid())
+  userId       String
+  problemId    String
+  language     String
+  sourceCode   String
+  status       SubmissionStatus
+  passedTests  Int              @default(0)
+  totalTests   Int              @default(0)
+  runtimeMs    Float?
+  memoryKb     Int?
+  errorMessage String?
+  results      Json?
+  createdAt    DateTime         @default(now())
+  user         User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  problem      Problem          @relation(fields: [problemId], references: [id], onDelete: Cascade)
+
+  @@index([userId, problemId])
+  @@index([problemId, status])
+  @@index([createdAt])
+}
+
+model Progress {
+  id          String         @id @default(cuid())
+  userId      String
+  lessonId    String
+  status      ProgressStatus @default(IN_PROGRESS)
+  quizScore   Int            @default(0)
+  completedAt DateTime?
+  updatedAt   DateTime       @updatedAt
+  user        User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  lesson      Lesson         @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, lessonId])
+  @@index([userId, status])
+}
+
+model XpEvent {
+  id         String   @id @default(cuid())
+  userId     String
+  amount     Int
+  reason     String
+  sourceType String
+  sourceId   String?
+  createdAt  DateTime @default(now())
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+  @@index([createdAt])
+}
+
+model Achievement {
+  id          String            @id
+  key         String            @unique
+  title       String
+  titleKn     String            @default("")
+  description String
+  icon        String
+  tier        String            @default("BRONZE")
+  xpReward    Int               @default(25)
+  criteria    Json
+  users       UserAchievement[]
+}
+
+model UserAchievement {
+  id            String      @id @default(cuid())
+  userId        String
+  achievementId String
+  unlockedAt    DateTime    @default(now())
+  user          User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  achievement   Achievement @relation(fields: [achievementId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, achievementId])
+}
+
+model Mission {
+  id          String        @id
+  key         String        @unique
+  title       String
+  titleKn     String        @default("")
+  description String
+  targetType  String
+  targetCount Int
+  xpReward    Int
+  icon        String
+  users       UserMission[]
+}
+
+model UserMission {
+  id        String   @id @default(cuid())
+  userId    String
+  missionId String
+  date      String
+  progress  Int      @default(0)
+  completed Boolean  @default(false)
+  claimed   Boolean  @default(false)
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  mission   Mission  @relation(fields: [missionId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, missionId, date])
+  @@index([userId, date])
+}
+
+model Quest {
+  id          String      @id
+  key         String      @unique
+  title       String
+  description String
+  targetType  String
+  targetCount Int
+  xpReward    Int
+  icon        String
+  users       UserQuest[]
+}
+
+model UserQuest {
+  id        String   @id @default(cuid())
+  userId    String
+  questId   String
+  weekKey   String
+  progress  Int      @default(0)
+  completed Boolean  @default(false)
+  claimed   Boolean  @default(false)
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  quest     Quest    @relation(fields: [questId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, questId, weekKey])
+}
+
+model BossBattle {
+  id            String           @id
+  worldId       String           @unique
+  title         String
+  description   String
+  problemId     String           @unique
+  requiredLevel Int              @default(1)
+  xpReward      Int              @default(150)
+  badgeKey      String?
+  world         World            @relation(fields: [worldId], references: [id], onDelete: Cascade)
+  problem       Problem          @relation(fields: [problemId], references: [id], onDelete: Cascade)
+  completions   BossCompletion[]
+}
+
+model BossCompletion {
+  id          String     @id @default(cuid())
+  userId      String
+  bossId      String
+  completedAt DateTime   @default(now())
+  user        User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  boss        BossBattle @relation(fields: [bossId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, bossId])
+}
+
+model Skill {
+  id          String       @id
+  key         String       @unique
+  name        String
+  description String
+  tier        Int
+  worldId     String?
+  parentKey   String?
+  requiredLevel Int        @default(1)
+  world       World?       @relation(fields: [worldId], references: [id], onDelete: SetNull)
+  users       UserSkill[]
+}
+
+model UserSkill {
+  id        String   @id @default(cuid())
+  userId    String
+  skillId   String
+  unlockedAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  skill     Skill    @relation(fields: [skillId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, skillId])
+}
+
+model StoreItem {
+  id            String          @id
+  key           String          @unique
+  name          String
+  description   String
+  slot          String
+  price         Int
+  rarity        String          @default("COMMON")
+  colors        Json
+  icon          String
+  requiredLevel Int             @default(1)
+  owners        UserInventory[]
+}
+
+model UserInventory {
+  id        String    @id @default(cuid())
+  userId    String
+  itemId    String
+  acquiredAt DateTime @default(now())
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  item      StoreItem @relation(fields: [itemId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, itemId])
+}
+
+model Friendship {
+  id          String   @id @default(cuid())
+  followerId  String
+  followingId String
+  createdAt   DateTime @default(now())
+  follower    User     @relation("Follower", fields: [followerId], references: [id], onDelete: Cascade)
+  following   User     @relation("Following", fields: [followingId], references: [id], onDelete: Cascade)
+
+  @@unique([followerId, followingId])
+  @@index([followingId])
+}
+
+model Room {
+  id          String            @id @default(cuid())
+  code        String            @unique
+  hostId      String
+  problemId   String
+  mode        RoomMode          @default(SOLO_RACE)
+  status      RoomStatus        @default(WAITING)
+  maxPlayers  Int               @default(8)
+  durationSec Int               @default(900)
+  createdAt   DateTime          @default(now())
+  startedAt   DateTime?
+  endsAt      DateTime?
+  host        User              @relation("Host", fields: [hostId], references: [id], onDelete: Cascade)
+  problem     Problem           @relation(fields: [problemId], references: [id], onDelete: Cascade)
+  participants RoomParticipant[]
+
+  @@index([status, createdAt])
+}
+
+model RoomParticipant {
+  id        String    @id @default(cuid())
+  roomId    String
+  userId    String
+  team      String    @default("A")
+  score     Int       @default(0)
+  solvedAt  DateTime?
+  joinedAt  DateTime  @default(now())
+  room      Room      @relation(fields: [roomId], references: [id], onDelete: Cascade)
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([roomId, userId])
+}
+
+model MentorMessage {
+  id        String   @id @default(cuid())
+  userId    String
+  role      String
+  content   String
+  mode      String   @default("chat")
+  language  String   @default("en")
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+}
+
+model Setting {
+  key       String   @id
+  value     Json
+  updatedAt DateTime @updatedAt
+}
+
+// ───────────────────────── PYTHON MASTERY ENGINE ─────────────────────────
+
+model MasteryLevel {
+  id             String   @id
+  key            String   @unique
+  order          Int      @unique
+  title          String
+  titleKn        String
+  tagline        String
+  description    String
+  descriptionKn  String   @default("")
+  color          String   @default("#FFD43B")
+  color2         String   @default("#FF922B")
+  icon           String   @default("Rocket")
+  xpReward       Int      @default(400)
+  evolutionStage String   @default("")
+  published      Boolean  @default(true)
+  createdAt      DateTime @default(now())
+  modules        MasteryModule[]
+  topics         MasteryTopic[]
+  exam           MasteryExam?
+  completions    MasteryLevelCompletion[]
+}
+
+model MasteryModule {
+  id          String @id
+  levelId     String
+  order       Int
+  title       String
+  titleKn     String
+  description String
+  topics      MasteryTopic[]
+  level       MasteryLevel @relation(fields: [levelId], references: [id], onDelete: Cascade)
+  @@unique([levelId, order])
+}
+
+model MasteryTopic {
+  id              String  @id
+  levelId         String
+  moduleId        String
+  slug            String  @unique
+  order           Int     @unique
+  title           String
+  titleKn         String
+  summary         String
+  summaryKn       String
+  minutes         Int     @default(20)
+  xpReward        Int     @default(120)
+  evolutionPoints Int     @default(15)
+  published       Boolean @default(true)
+  content         Json
+  level           MasteryLevel @relation(fields: [levelId], references: [id], onDelete: Cascade)
+  module          MasteryModule @relation(fields: [moduleId], references: [id], onDelete: Cascade)
+  problems        MasteryProblem[]
+  progress        MasteryProgress[]
+  completions     MasteryTopicCompletion[]
+  @@unique([levelId, order])
+  @@index([moduleId, order])
+}
+
+model MasteryProblem {
+  id           String     @id
+  topicId      String
+  slug         String     @unique
+  kind         String     @default("LOGIC")
+  order        Int        @default(1)
+  title        String
+  titleKn      String     @default("")
+  difficulty   Difficulty @default(EASY)
+  statement    String
+  statementKn  String     @default("")
+  inputFormat  String
+  outputFormat String
+  constraints  String
+  examples     Json
+  hints        Json
+  starterCode  String
+  xpReward     Int        @default(30)
+  published    Boolean    @default(true)
+  topic        MasteryTopic @relation(fields: [topicId], references: [id], onDelete: Cascade)
+  testCases    MasteryTestCase[]
+  submissions  MasterySubmission[]
+  @@index([topicId, order])
+}
+
+model MasteryTestCase {
+  id             String @id
+  problemId      String
+  input          String
+  expectedOutput String
+  isSample       Boolean @default(false)
+  order          Int     @default(0)
+  problem        MasteryProblem @relation(fields: [problemId], references: [id], onDelete: Cascade)
+  @@index([problemId, order])
+}
+
+model MasteryProgress {
+  id                String    @id
+  userId            String
+  levelId           String
+  topicId           String
+  readDone          Boolean   @default(false)
+  visualDone        Boolean   @default(false)
+  codeDone          Boolean   @default(false)
+  teacherDone       Boolean   @default(false)
+  independentPassed Boolean   @default(false)
+  logicPassed       Boolean   @default(false)
+  masteryPassed     Boolean   @default(false)
+  readAttempts      Int       @default(0)
+  visualAttempts    Int       @default(0)
+  teacherAttempts   Int       @default(0)
+  masteryAttempts   Int       @default(0)
+  bestMasteryScore  Int       @default(0)
+  lastMasteryAt     DateTime?
+  remediatedAt      DateTime?
+  startedAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
+  completedAt       DateTime?
+  user              User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  topic             MasteryTopic @relation(fields: [topicId], references: [id], onDelete: Cascade)
+  @@unique([userId, topicId])
+  @@index([userId, levelId])
+}
+
+model MasteryTopicCompletion {
+  id              String   @id
+  userId          String
+  levelId         String
+  topicId         String
+  badgeKey        String
+  xpAwarded       Int
+  evolutionPoints Int      @default(10)
+  masteryScore    Int      @default(0)
+  completedAt     DateTime @default(now())
+  user            User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  topic           MasteryTopic @relation(fields: [topicId], references: [id], onDelete: Cascade)
+  @@unique([userId, topicId])
+  @@index([userId, levelId])
+}
+
+model MasterySubmission {
+  id           String           @id
+  userId       String
+  problemId    String
+  sourceCode   String
+  status       SubmissionStatus
+  passedTests  Int              @default(0)
+  totalTests   Int              @default(0)
+  runtimeMs    Int?
+  errorMessage String?
+  results      Json?
+  createdAt    DateTime         @default(now())
+  user         User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  problem      MasteryProblem   @relation(fields: [problemId], references: [id], onDelete: Cascade)
+  @@index([userId, problemId])
+}
+
+model MasteryExam {
+  id              String  @id
+  levelId         String  @unique
+  title           String
+  titleKn         String  @default("")
+  description     String  @default("")
+  durationMinutes Int     @default(30)
+  passPercent     Int     @default(60)
+  maxViolations   Int     @default(3)
+  violationPolicy String  @default("AUTO_SUBMIT")
+  questions       Json
+  published       Boolean @default(true)
+  level           MasteryLevel @relation(fields: [levelId], references: [id], onDelete: Cascade)
+  attempts        MasteryExamAttempt[]
+}
+
+model MasteryExamAttempt {
+  id              String    @id
+  userId          String
+  examId          String
+  levelId         String
+  status          String    @default("IN_PROGRESS")
+  layout          Json
+  answers         Json?
+  score           Int?
+  earned          Int?
+  totalPoints     Int?
+  correct         Int?
+  total           Int?
+  passed          Boolean   @default(false)
+  violations      Int       @default(0)
+  startedAt       DateTime  @default(now())
+  submittedAt     DateTime?
+  durationSeconds Int?
+  user            User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  exam            MasteryExam @relation(fields: [examId], references: [id], onDelete: Cascade)
+  events          MasteryExamEvent[]
+  @@index([userId, examId])
+}
+
+model MasteryExamEvent {
+  id        String   @id
+  attemptId String
+  type      String
+  detail    String?
+  createdAt DateTime @default(now())
+  attempt   MasteryExamAttempt @relation(fields: [attemptId], references: [id], onDelete: Cascade)
+  @@index([attemptId, createdAt])
+}
+
+model MasteryLevelCompletion {
+  id             String   @id
+  userId         String
+  levelId        String
+  attemptId      String?
+  score          Int
+  xpAwarded      Int
+  evolutionStage String   @default("")
+  completedAt    DateTime @default(now())
+  user           User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  level          MasteryLevel @relation(fields: [levelId], references: [id], onDelete: Cascade)
+  @@unique([userId, levelId])
+}

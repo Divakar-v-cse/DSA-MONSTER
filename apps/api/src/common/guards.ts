@@ -1,0 +1,73 @@
+import {
+  CanActivate,
+  ExecutionContext,
+  ForbiddenException,
+  Injectable,
+  UnauthorizedException,
+} from '@nestjs/common';
+import { Reflector } from '@nestjs/core';
+import { JwtService } from '@nestjs/jwt';
+import { Role } from '@prisma/client';
+import { PrismaService } from '../prisma/prisma.service';
+import { IS_PUBLIC_KEY, ROLES_KEY } from './decorators';
+
+@Injectable()
+export class JwtAuthGuard implements CanActivate {
+  constructor(
+    private readonly reflector: Reflector,
+    private readonly jwt: JwtService,
+    private readonly prisma: PrismaService,
+  ) {}
+
+  async canActivate(context: ExecutionContext): Promise<boolean> {
+    const isPublic = this.reflector.getAllAndOverride<boolean>(IS_PUBLIC_KEY, [
+      context.getHandler(),
+      context.getClass(),
+    ]);
+    if (isPublic) return true;
+
+    const request = context.switchToHttp().getRequest();
+    const token = this.extractToken(request);
+    if (!token) throw new UnauthorizedException('Authentication required');
+
+    try {
+      const payload = await this.jwt.verifyAsync(token);
+      const user = await this.prisma.user.findUnique({
+        where: { id: payload.sub },
+        select: { id: true, email: true, username: true, name: true, role: true },
+      });
+      if (!user) throw new UnauthorizedException('Account no longer exists');
+      request.user = user;
+      return true;
+    } catch {
+      throw new UnauthorizedException('Session expired or invalid. Please sign in again.');
+    }
+  }
+
+  private extractToken(request: any): string | null {
+    const header = request.headers?.authorization;
+    if (typeof header === 'string' && header.startsWith('Bearer ')) {
+      return header.slice(7).trim();
+    }
+    return request.cookies?.dsa_token ?? null;
+  }
+}
+
+@Injectable()
+export class RolesGuard implements CanActivate {
+  constructor(private readonly reflector: Reflector) {}
+
+  canActivate(context: ExecutionContext): boolean {
+    const required = this.reflector.getAllAndOverride<Role[]>(ROLES_KEY, [
+      context.getHandler(),
+      context.getClass(),
+    ]);
+    if (!required || required.length === 0) return true;
+    const request = context.switchToHttp().getRequest();
+    const user = request.user;
+    if (!user || !required.includes(user.role)) {
+      throw new ForbiddenException('You do not have permission to perform this action');
+    }
+    return true;
+  }
+}

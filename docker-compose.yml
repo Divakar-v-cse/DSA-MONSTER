@@ -1,0 +1,103 @@
+name: dsa-monster
+
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: dsa-postgres
+    environment:
+      POSTGRES_USER: dsa
+      POSTGRES_PASSWORD: dsa_monster
+      POSTGRES_DB: dsa_monster
+    ports:
+      - "5432:5432"
+    volumes:
+      - dsa_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U dsa -d dsa_monster"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+    restart: unless-stopped
+
+  cache:
+    image: redis:7-alpine
+    container_name: dsa-redis
+    command: ["redis-server", "--appendonly", "yes", "--requirepass", "dsa_monster_redis"]
+    ports:
+      - "6379:6379"
+    volumes:
+      - dsa_redisdata:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "-a", "dsa_monster_redis", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+    restart: unless-stopped
+
+  # Optional hardened execution cluster. Start with: docker compose --profile judge0 up -d
+  judge0-db:
+    image: postgres:16.2
+    container_name: dsa-judge0-db
+    profiles: ["judge0"]
+    environment:
+      POSTGRES_DB: judge0
+      POSTGRES_USER: judge0
+      POSTGRES_PASSWORD: judge0_pass
+    volumes:
+      - judge0_pgdata:/var/lib/postgresql/data
+    restart: unless-stopped
+
+  judge0-redis:
+    image: redis:7.2.4
+    container_name: dsa-judge0-redis
+    profiles: ["judge0"]
+    command: ["redis-server", "--appendonly", "yes", "--requirepass", "judge0_redis_pass"]
+    volumes:
+      - judge0_redisdata:/data
+    restart: unless-stopped
+
+  judge0-server:
+    image: judge0/judge0:1.13.1
+    container_name: dsa-judge0-server
+    profiles: ["judge0"]
+    ports:
+      - "2358:2358"
+    privileged: true
+    environment:
+      REDIS_HOST: judge0-redis
+      REDIS_PORT: 6379
+      REDIS_PASSWORD: judge0_redis_pass
+      POSTGRES_HOST: judge0-db
+      POSTGRES_DB: judge0
+      POSTGRES_USER: judge0
+      POSTGRES_PASSWORD: judge0_pass
+      PORT: 2358
+    depends_on:
+      - judge0-db
+      - judge0-redis
+    restart: unless-stopped
+
+  judge0-workers:
+    image: judge0/judge0:1.13.1
+    container_name: dsa-judge0-workers
+    profiles: ["judge0"]
+    command: ["./scripts/workers"]
+    privileged: true
+    environment:
+      REDIS_HOST: judge0-redis
+      REDIS_PORT: 6379
+      REDIS_PASSWORD: judge0_redis_pass
+      POSTGRES_HOST: judge0-db
+      POSTGRES_DB: judge0
+      POSTGRES_USER: judge0
+      POSTGRES_PASSWORD: judge0_pass
+    depends_on:
+      - judge0-db
+      - judge0-redis
+    restart: unless-stopped
+
+volumes:
+  dsa_pgdata:
+  dsa_redisdata:
+  judge0_pgdata:
+  judge0_redisdata:

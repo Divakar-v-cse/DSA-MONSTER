@@ -1,0 +1,44 @@
+node_modules/
+.next/
+dist/
+build/
+.turbo/
+coverage/
+*.log
+.env
+.env.local
+.env.*.local
+!.env.example
+apps/mobile/.expo/
+apps/mobile/web-build/
+.DS_Store
+Thumbs.db
+*.tsbuildinfo
+# local scratch / QA artifacts
+*.log
+qa/
+tools/w64devkit/
+tools/*.exe
+# bundled portable toolchain is downloaded locally, not committed
+
+
+# ---- secrets & local environment (never commit) ----
+.env.*
+!.env.example
+apps/mobile/.env
+*.pem
+*.key
+*.p12
+*.pfx
+*.jks
+*.keystore
+service-account*.json
+
+# ---- local/generated artifacts ----
+media-output/
+qa/
+apps/api/uploads/
+apps/api/tmp/
+*.sqlite
+*.db-journal
+.DS_Store
