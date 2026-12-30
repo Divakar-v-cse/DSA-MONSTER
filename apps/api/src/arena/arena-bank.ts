@@ -5,6 +5,9 @@
  *
  * Reference solution (Python) is kept for verification and never sent to the browser.
  */
+import { ARENA_PROBLEMS_B2 } from './arena-bank-2';
+import { ARENA_PROBLEMS_B3 } from './arena-bank-3';
+
 export type ArenaProblemSpec = {
   slug: string;
   title: string;
@@ -19,6 +22,9 @@ export type ArenaProblemSpec = {
   hints: string[];
   solution: string;
   timeLimitMs?: number;
+  complexity?: string;
+  explanation?: string;
+  visualizer?: string;
 };
 
 const STARTERS: Record<string, string> = {
@@ -41,7 +47,7 @@ export const ARENA_REFERENCES: { name: string; url: string; note: string }[] = [
   { name: 'HackerRank', url: 'https://www.hackerrank.com/domains/algorithms', note: 'Algorithm domain practice' },
 ];
 
-export const ARENA_PROBLEMS: ArenaProblemSpec[] = [
+const ARENA_BASE: ArenaProblemSpec[] = [
   // ------------------------------------------------------------------ LEVEL 1 — BEGINNER
   {
     slug: 'arena-max-in-array', title: 'Find the Maximum', titleKn: 'ಗರಿಷ್ಠ ಸಂಖ್ಯೆ ಕಂಡುಹಿಡಿಯಿರಿ', level: 1, difficulty: 'BEGINNER',
@@ -80,7 +86,7 @@ export const ARENA_PROBLEMS: ArenaProblemSpec[] = [
     constraints: '1 <= length of the word <= 1000',
     examples: [{ input: 'monster', output: 'retsnom' }],
     tests: [{ input: 'ab', output: 'ba' }, { input: 'x', output: 'x' }, { input: 'DSA', output: 'ASD' }],
-    hints: ['Start from the last character and move to the first.', 'You can build the answer with result = result + ch, or with slicing text[::-1] in Python.'],
+    hints: ['Start from the last character and move to the first.', 'You can build the answer with result = result + ch, or with slicing text[::-1] in Python.', 'You can also slice the whole string with text[::-1] in Python.'],
     solution: 'word = input()\nrev = ""\nfor i in range(len(word) - 1, -1, -1):\n    rev += word[i]\nprint(rev)',
   },
   {
@@ -89,7 +95,7 @@ export const ARENA_PROBLEMS: ArenaProblemSpec[] = [
     statement: 'Read an integer n. Print the first 5 rows of its multiplication table in the form:\n\nn x i = result\n\nfor i from 1 to 5.',
     constraints: '1 <= n <= 100',
     examples: [{ input: '3', output: '3 x 1 = 3\n3 x 2 = 6\n3 x 3 = 9\n3 x 4 = 12\n3 x 5 = 15' }],
-    tests: [{ input: '7', output: '7 x 1 = 7\n7 x 2 = 14\n7 x 3 = 21\n7 x 4 = 28\n7 x 5 = 35' }, { input: '1', output: '1 x 1 = 1\n1 x 2 = 2\n1 x 3 = 3\n1 x 4 = 4\n1 x 5 = 5' }],
+    tests: [{ input: '7', output: '7 x 1 = 7\n7 x 2 = 14\n7 x 3 = 21\n7 x 4 = 28\n7 x 5 = 35' }, { input: '1', output: '1 x 1 = 1\n1 x 2 = 2\n1 x 3 = 3\n1 x 4 = 4\n1 x 5 = 5' }, { input: '10', output: '10 x 1 = 10\n10 x 2 = 20\n10 x 3 = 30\n10 x 4 = 40\n10 x 5 = 50' }],
     hints: ['Use a loop that runs 5 times.', 'Print exactly: n, space, x, space, i, space, =, space, n*i — using an f-string in Python.', 'Each row is a separate print().'],
     solution: 'n = int(input())\nfor i in range(1, 6):\n    print(f"{n} x {i} = {n * i}")',
   },
@@ -111,7 +117,7 @@ export const ARENA_PROBLEMS: ArenaProblemSpec[] = [
     statement: 'The first line contains n. The second line contains n integers. The third line contains a target.\nPrint the two 0-based indexes i < j of the first pair (smallest i, then smallest j) whose values add up to the target. If no pair exists, print -1 -1.',
     constraints: '2 <= n <= 2000\n-10^9 <= numbers, target <= 10^9',
     examples: [{ input: '5\n2 7 11 15\n9', output: '0 1', explanation: 'numbers[0] + numbers[1] = 2 + 7 = 9.' }],
-    tests: [{ input: '4\n3 2 4\n6', output: '1 2' }, { input: '3\n3 3\n6', output: '0 1' }, { input: '3\n1 2 3\n7', output: '-1 -1' }, { input: '2\n-3 3\n0', output: '0 1' }],
+    tests: [{ input: '3\n3 2 4\n6', output: '1 2' }, { input: '3\n3 3\n6', output: '0 1' }, { input: '3\n1 2 3\n7', output: '-1 -1' }, { input: '2\n-3 3\n0', output: '0 1' }],
     hints: ['Try every pair with i < j using two nested loops.', 'Stop and print as soon as a pair matches — the order of loops guarantees the first pair.', 'If the loops finish without a match, print -1 -1.'],
     solution: 'n = int(input())\narr = list(map(int, input().split()))\ntarget = int(input())\nans = (-1, -1)\nfound = False\nfor i in range(n):\n    for j in range(i + 1, n):\n        if arr[i] + arr[j] == target:\n            ans = (i, j)\n            found = True\n            break\n    if found:\n        break\nprint(ans[0], ans[1])',
   },
@@ -122,7 +128,7 @@ export const ARENA_PROBLEMS: ArenaProblemSpec[] = [
     constraints: '1 <= length of the word <= 10^5',
     examples: [{ input: 'aabbbcc', output: 'b', explanation: 'a → 2, b → 3, c → 2. b has the highest count.' }],
     tests: [{ input: 'mississippi', output: 'i' }, { input: 'zzza', output: 'z' }, { input: 'abc', output: 'a' }],
-    hints: ['Count each character in a dictionary (map).', 'Track the best character while scanning the counts; on a tie keep the alphabetically smaller one.'],
+    hints: ['Count each character in a dictionary (map).', 'Track the best character while scanning the counts; on a tie keep the alphabetically smaller one.', 'Iterate over the counts and keep the best (count, character) pair.'],
     solution: 'word = input()\ncounts = {}\nfor ch in word:\n    counts[ch] = counts.get(ch, 0) + 1\nbest_ch = None\nbest_count = 0\nfor ch, cnt in counts.items():\n    if cnt > best_count or (cnt == best_count and ch < best_ch):\n        best_ch = ch\n        best_count = cnt\nprint(best_ch)',
   },
   {
@@ -153,7 +159,7 @@ export const ARENA_PROBLEMS: ArenaProblemSpec[] = [
     statement: 'The first line contains n. The second line contains n integers sorted in ascending order. The third line contains a target.\nPrint YES if two different positions add up to the target, otherwise NO.',
     constraints: '2 <= n <= 10^5\n-10^9 <= numbers, target <= 10^9',
     examples: [{ input: '4\n1 2 4 7\n9', output: 'YES', explanation: '2 + 7 = 9.' }],
-    tests: [{ input: '3\n1 5 9\n10', output: 'NO' }, { input: '2\n-3 3\n0', output: 'YES' }, { input: '5\n1 2 3 4 5\n4', output: 'YES' }],
+    tests: [{ input: '3\n1 5 9\n11', output: 'NO' }, { input: '2\n-3 3\n0', output: 'YES' }, { input: '5\n1 2 3 4 5\n4', output: 'YES' }],
     hints: ['Because the array is sorted, put one pointer at the start and one at the end.', 'If the sum is too small, move the left pointer right; if too large, move the right pointer left.', 'Stop when the pointers meet.'],
     solution: 'n = int(input())\narr = list(map(int, input().split()))\ntarget = int(input())\nleft, right = 0, n - 1\nfound = False\nwhile left < right:\n    s = arr[left] + arr[right]\n    if s == target:\n        found = True\n        break\n    if s < target:\n        left += 1\n    else:\n        right -= 1\nprint("YES" if found else "NO")',
   },
@@ -190,3 +196,5 @@ export const ARENA_PROBLEMS: ArenaProblemSpec[] = [
     solution: 'n = int(input())\nif n <= 2:\n    print(n)\nelse:\n    a, b = 1, 2\n    for _ in range(3, n + 1):\n        a, b = b, a + b\n    print(b)',
   },
 ];
+
+export const ARENA_PROBLEMS: ArenaProblemSpec[] = [...ARENA_BASE, ...ARENA_PROBLEMS_B2, ...ARENA_PROBLEMS_B3];

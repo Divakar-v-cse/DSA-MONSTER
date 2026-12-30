@@ -232,6 +232,7 @@ export class ArenaService {
       slug: p.slug, title: p.title, titleKn: p.titleKn, level: p.level, difficulty: p.difficulty, tags: p.tags,
       statement: p.statement, constraints: p.constraints, examples: p.examples, hints: p.hints, starterCode: p.starterCode,
       timeLimitMs: p.timeLimitMs, source: p.source, externalUrl: p.externalUrl, externalName: p.externalName,
+      complexity: p.complexity ?? null, explanation: p.explanation ?? null, visualizer: p.visualizer ?? null,
       sampleTests: p.tests.filter((t: any) => t.isSample).map((t: any) => ({ input: t.input, expectedOutput: t.expectedOutput })),
       testsCount: p.tests.length,
       solved: acceptedList.some((s: any) => s.status === SubmissionStatus.ACCEPTED),

@@ -869,6 +869,9 @@ model ArenaProblem {
   starterCode  Json
   order        Int
   timeLimitMs  Int               @default(3000)
+  complexity   String?
+  explanation  String?
+  visualizer   String?
   source       String            @default("DSA MONSTER original")
   externalUrl  String?
   externalName String?

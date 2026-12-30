@@ -39,7 +39,11 @@ SKIP = (types.ModuleType, types.FunctionType, types.BuiltinFunctionType, type)
 
 
 def simple(v, depth=0):
-    if v is None or isinstance(v, bool) or isinstance(v, (int, float)):
+    if v is None or isinstance(v, bool) or isinstance(v, int):
+        return v
+    if isinstance(v, float):
+        if v != v or v == float('inf') or v == float('-inf'):
+            return str(v)
         return v
     if isinstance(v, str):
         return v if len(v) <= 160 else v[:157] + '...'

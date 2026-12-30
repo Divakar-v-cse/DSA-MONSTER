@@ -7,9 +7,11 @@ import { AnimatePresence, motion } from 'framer-motion';
 import {
   AlertTriangle, ArrowLeft, CheckCircle2, ChevronLeft, ChevronRight, Clock, Code2, Lightbulb, ListChecks, Loader2, Pause, Play, RotateCcw, Send, SkipBack, SkipForward, Terminal, Timer, XCircle, Zap,
 } from 'lucide-react';
+import { DsaBoard } from '@/components/arena/DsaBoard';
 import { useToast } from '@/components/Toast';
 import { get, post } from '@/lib/api';
 import { cn, DIFFICULTY_STYLES } from '@/lib/utils';
+import { detectVisual } from '@/lib/visualize';
 
 const MonacoEditor = dynamic(() => import('@monaco-editor/react'), {
   ssr: false,
@@ -51,6 +53,7 @@ type Problem = {
   slug: string; title: string; titleKn: string | null; level: number; difficulty: string; tags: string[];
   statement: string; constraints: string; examples: { input: string; output: string; explanation?: string }[];
   hints: string[]; starterCode: Record<string, string>; timeLimitMs: number; testsCount: number; solved: boolean;
+  complexity?: string | null; explanation?: string | null; visualizer?: string | null;
   history: { id: string; language: string; status: string; passedTests: number; totalTests: number; runtimeMs: number | null; createdAt: string }[];
 };
 
@@ -187,6 +190,8 @@ export function ArenaWorkspace({ problem: initial }: { problem: Problem }) {
           </div>
           <p className="mt-3 whitespace-pre-line text-[14.5px] leading-relaxed text-frost/88">{problem.statement}</p>
           <p className="mt-3 whitespace-pre-line rounded-xl border border-white/[0.06] bg-white/[0.02] p-3 text-xs leading-relaxed text-muted"><b className="text-frost/70">Constraints: </b>{problem.constraints}</p>
+          {problem.complexity && <p className="mt-2 rounded-xl border border-cyan/15 bg-cyan/[0.04] p-3 text-xs leading-relaxed text-[#BFE9E2]"><b className="text-cyan">Complexity: </b>{problem.complexity}</p>}
+          {problem.explanation && <div className="mt-2 rounded-xl border border-white/[0.06] bg-white/[0.02] p-3"><p className="text-[10px] font-semibold uppercase tracking-wider text-muted">Learning explanation</p><p className="mt-1 whitespace-pre-line text-xs leading-relaxed text-frost/85">{problem.explanation}</p></div>}
           <div className="mt-3 space-y-2">
             {problem.examples.map((ex, i) => (
               <div key={i} className="rounded-xl border border-white/[0.06] bg-white/[0.02] p-2.5">
@@ -314,6 +319,9 @@ export function ArenaWorkspace({ problem: initial }: { problem: Problem }) {
                     <div className="rounded-xl border border-white/[0.07] bg-white/[0.02] p-2"><p className="text-[10px] uppercase tracking-wider text-muted">Line</p><p className="font-mono text-sm font-semibold text-cyan">{step?.line ? step.line : '—'}</p></div>
                     <div className="rounded-xl border border-white/[0.07] bg-white/[0.02] p-2"><p className="text-[10px] uppercase tracking-wider text-muted">Event</p><p className="font-mono text-sm font-semibold text-purple">{step?.event ?? '—'}{step?.event === 'return' && step.ret !== undefined ? ` → ${fmtVal(step.ret)}` : ''}</p></div>
                   </div>
+
+                  {/* structure recognised from the real locals of this step */}
+                  <DsaBoard visual={detectVisual(step)} />
 
                   {/* code with highlighted line */}
                   <div className="overflow-hidden rounded-xl border border-white/[0.07] bg-[#0A0F14]">

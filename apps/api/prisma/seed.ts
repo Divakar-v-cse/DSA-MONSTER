@@ -8,6 +8,7 @@ import { bossesSeed } from './data/bosses';
 import { EVOLUTION_BY_MODULE } from './data/tracks-seed';
 import { buildLangTrackSeed } from './data/langtrack-seed';
 import { ARENA_PROBLEMS, arenaStarter } from './data/arena-problems';
+import { ARENA_META } from '../src/arena/arena-meta';
 import { MASTERY_LEVELS } from './data/mastery-levels';
 import { starterFor } from './data/track-starters';
 import { levelFromXp, dateKey, weekKey } from '../src/common/xp';
@@ -529,6 +530,9 @@ async function main() {
       id: `arena--${p.slug}`, slug: p.slug, title: p.title, titleKn: p.titleKn, level: p.level, difficulty: p.difficulty,
       tags: p.tags as any, statement: p.statement, constraints: p.constraints, examples: p.examples as any, hints: p.hints as any,
       starterCode: arenaStarter() as any, order: i + 1, timeLimitMs: p.timeLimitMs ?? 3000, published: true,
+      complexity: p.complexity ?? ARENA_META[p.slug]?.complexity ?? null,
+      explanation: p.explanation ?? ARENA_META[p.slug]?.explanation ?? null,
+      visualizer: p.visualizer ?? ARENA_META[p.slug]?.visualizer ?? null,
     })),
   });
   const arenaTests: any[] = [];
