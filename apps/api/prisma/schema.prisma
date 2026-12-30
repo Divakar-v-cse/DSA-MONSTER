@@ -93,6 +93,7 @@ model User {
 
   @@index([xp])
   @@index([college])
+  arenaSubmissions ArenaSubmission[]
 }
 
 // ───────────────────────── STEP-BY-STEP LANGUAGE TRACKS ─────────────────────────
@@ -847,4 +848,67 @@ model MasteryLevelCompletion {
   user           User         @relation(fields: [userId], references: [id], onDelete: Cascade)
   level          MasteryLevel @relation(fields: [levelId], references: [id], onDelete: Cascade)
   @@unique([userId, levelId])
+}
+
+// ============================================================
+// PROBLEM SOLVING ARENA
+// ============================================================
+
+model ArenaProblem {
+  id           String            @id
+  slug         String            @unique
+  title        String
+  titleKn      String?
+  level        Int
+  difficulty   String
+  tags         Json
+  statement    String
+  constraints  String
+  examples     Json
+  hints        Json
+  starterCode  Json
+  order        Int
+  timeLimitMs  Int               @default(3000)
+  source       String            @default("DSA MONSTER original")
+  externalUrl  String?
+  externalName String?
+  published    Boolean           @default(true)
+  createdAt    DateTime          @default(now())
+  tests        ArenaTestCase[]
+  submissions  ArenaSubmission[]
+
+  @@index([level, order])
+}
+
+model ArenaTestCase {
+  id             String       @id
+  problemId      String
+  input          String
+  expectedOutput String
+  isSample       Boolean      @default(false)
+  order          Int
+  problem        ArenaProblem @relation(fields: [problemId], references: [id], onDelete: Cascade)
+
+  @@index([problemId])
+}
+
+model ArenaSubmission {
+  id          String           @id
+  userId      String
+  problemId   String
+  language    String
+  sourceCode  String
+  status      SubmissionStatus
+  passedTests Int
+  totalTests  Int
+  runtimeMs   Int?
+  errorMessage String?
+  results     Json?
+  trace       Json?
+  createdAt   DateTime         @default(now())
+  user        User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  problem     ArenaProblem     @relation(fields: [problemId], references: [id], onDelete: Cascade)
+
+  @@index([userId, problemId])
+  @@index([userId, createdAt])
 }

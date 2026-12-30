@@ -6,6 +6,7 @@ import { GamificationService } from '../gamification/gamification.service';
 import { RoomsService } from '../social/rooms.service';
 import { CaseResult, Evaluation, LANGUAGES, LanguageKey, LocalSandboxProvider, normalizeOutput, ProviderStatus } from './local-sandbox';
 import { Judge0Provider } from './judge0.provider';
+import type { TraceRun } from './python-trace';
 
 function overallStatus(results: CaseResult[], compileOutput?: string): ProviderStatus {
   if (compileOutput && results.some((r) => r.status === 'COMPILE_ERROR')) return 'COMPILE_ERROR';
@@ -262,6 +263,21 @@ export class JudgeService {
           ? xpAwarded > 0 ? `Accepted! +${xpAwarded} XP` : 'Accepted! (XP already earned for this problem)'
           : `${STATUS_LABEL[status]} — ${passedTests}/${totalTests} tests passed`,
     };
+  }
+
+  /** Real execution trace for the live visualizer. Only the local Python sandbox can trace; other languages get an honest unavailable answer. */
+  async trace(language: LanguageKey, source: string, stdin: string, timeLimitMs = 3000): Promise<TraceRun> {
+    if (language !== 'python') {
+      return { available: false, reason: 'unsupported_language', message: 'Live step-by-step visualization is currently verified for Python only. The actual run result is shown for this language without an execution trace.' };
+    }
+    if (this.config.get<string>('JUDGE0_URL')) {
+      return { available: false, reason: 'judge0', message: 'Execution tracing needs the local sandbox. Unset JUDGE0_URL to use the live visualizer.' };
+    }
+    try {
+      return await this.local.tracePython(source, stdin, { timeLimitMs });
+    } catch {
+      return { available: false, reason: 'error', message: 'A reliable execution trace could not be produced for this run.' };
+    }
   }
 
   private validate(language: LanguageKey, sourceCode: string) {

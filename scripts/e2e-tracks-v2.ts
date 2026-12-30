@@ -49,7 +49,7 @@ async function runLanguage(lang: keyof typeof LANG_TRACKS, stamp: string, deep: 
   const second = authored[1];
   console.log(`\n=== ${lang.toUpperCase()} · ${topic.slug} ===`);
 
-  const reg = await call('POST', '/auth/register', '', { name: `Track E2E ${lang}`, username: `te2e_${lang.slice(0, 4)}_${stamp}`, email: `te2e_${lang}_${stamp}@dsamonster.in`, password: 'Monster@123' });
+  const reg = await call('POST', '/auth/register', '', { name: `Track E2E ${lang}`, username: `te2e_${lang === 'javascript' ? 'js' : lang}_${stamp}`, email: `te2e_${lang}_${stamp}@dsamonster.in`, password: 'Monster@123' });
   if (reg.status >= 400) throw new Error(`register failed: ${JSON.stringify(reg.body)}`);
   const me = reg.cookie;
   const base = `/tracks/${lang}/topics/${topic.slug}`;

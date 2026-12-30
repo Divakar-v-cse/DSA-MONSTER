@@ -1,8 +1,11 @@
 import { spawn, spawnSync } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
-import { existsSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
+
+import { PYTHON_TRACE_RUNNER, type TraceRun } from './python-trace';
+import { JS_TRACE_RUNNER } from './js-trace';
 
 export type LanguageKey = 'python' | 'javascript' | 'cpp' | 'c' | 'java';
 
@@ -309,6 +312,66 @@ export class LocalSandboxProvider {
       } catch {
         /* Windows may hold the exe briefly; the temp folder is cleaned by the OS later */
       }
+    }
+  }
+
+  /** Runs a Python program under sys.settrace and returns the real execution trace (never simulated). */
+  async tracePython(source: string, stdin: string, opts: { timeLimitMs: number }): Promise<TraceRun> {
+    const policyError = checkPolicy(source, 'python');
+    if (policyError) return { available: false, reason: 'policy', message: policyError, status: 'COMPILE_ERROR' };
+    const tmp = path.join(tmpdir(), 'dsa-trace-' + randomUUID());
+    mkdirSync(tmp, { recursive: true });
+    const env = this.baseEnv(tmp, false);
+    try {
+      writeFileSync(path.join(tmp, 'main.py'), source, 'utf8');
+      writeFileSync(path.join(tmp, 'tracer.py'), PYTHON_TRACE_RUNNER, 'utf8');
+      const run = await runProcess(process.env.DSA_PYTHON_BIN || 'python', ['-I', '-X', 'utf8', 'tracer.py'], { cwd: tmp, env, input: stdin, timeoutMs: Math.max(1000, opts.timeLimitMs) });
+      let parsed: any = null;
+      try {
+        parsed = JSON.parse(readFileSync(path.join(tmp, 'trace.json'), 'utf8'));
+      } catch {
+        parsed = null;
+      }
+      const stdout = (run.stdout || '').slice(0, 8000);
+      const stderr = (run.stderr || '').slice(0, 4000);
+      if (run.timedOut) {
+        return { available: true, status: 'TIME_LIMIT_EXCEEDED', stdout, stderr: 'Time limit exceeded', steps: parsed?.steps ?? [], truncated: !!parsed?.truncated, runtimeMs: run.runtimeMs, error: { type: 'Timeout', message: 'Time limit exceeded', line: null } };
+      }
+      if (!parsed) return { available: false, reason: 'trace_failed', message: 'A reliable execution trace could not be produced for this run.', status: 'INTERNAL_ERROR', stdout, stderr };
+      const error = parsed.error || (run.exitCode !== 0 ? { type: 'RuntimeError', message: stderr.split('\n')[0] || ('Process exited with code ' + run.exitCode), line: null } : null);
+      return { available: true, status: error ? 'RUNTIME_ERROR' : 'OK', stdout, stderr, steps: Array.isArray(parsed.steps) ? parsed.steps : [], truncated: !!parsed.truncated, runtimeMs: run.runtimeMs, error };
+    } finally {
+      try { rmSync(tmp, { recursive: true, force: true }); } catch {}
+    }
+  }
+
+  /** Runs a JavaScript program under Node's V8 Inspector and returns the real line-by-line trace (never simulated). */
+  async traceJavaScript(source: string, stdin: string, opts: { timeLimitMs: number }): Promise<TraceRun> {
+    const policyError = checkPolicy(source, 'javascript');
+    if (policyError) return { available: false, reason: 'policy', message: policyError, status: 'COMPILE_ERROR' };
+    const tmp = path.join(tmpdir(), 'dsa-jstrace-' + randomUUID());
+    mkdirSync(tmp, { recursive: true });
+    const env = this.baseEnv(tmp, false);
+    try {
+      writeFileSync(path.join(tmp, 'main.js'), source, 'utf8');
+      writeFileSync(path.join(tmp, 'tracer.cjs'), JS_TRACE_RUNNER, 'utf8');
+      const run = await runProcess(process.execPath, ['--max-old-space-size=256', 'tracer.cjs'], { cwd: tmp, env, input: stdin, timeoutMs: Math.max(1000, opts.timeLimitMs) });
+      let parsed: any = null;
+      try {
+        parsed = JSON.parse(readFileSync(path.join(tmp, 'trace.json'), 'utf8'));
+      } catch {
+        parsed = null;
+      }
+      const stdout = (run.stdout || '').slice(0, 8000);
+      const stderr = (run.stderr || '').slice(0, 4000);
+      if (run.timedOut) {
+        return { available: true, status: 'TIME_LIMIT_EXCEEDED', stdout, stderr: 'Time limit exceeded', steps: parsed?.steps ?? [], truncated: !!parsed?.truncated, runtimeMs: run.runtimeMs, error: { type: 'Timeout', message: 'Time limit exceeded', line: null } };
+      }
+      if (!parsed) return { available: false, reason: 'trace_failed', message: 'A reliable execution trace could not be produced for this run.', status: 'INTERNAL_ERROR', stdout, stderr };
+      const error = parsed.error || (run.exitCode !== 0 && run.exitCode !== null ? { type: 'RuntimeError', message: stderr.split('\n')[0] || ('Process exited with code ' + run.exitCode), line: null } : null);
+      return { available: true, status: error ? 'RUNTIME_ERROR' : 'OK', stdout, stderr, steps: Array.isArray(parsed.steps) ? parsed.steps : [], truncated: !!parsed.truncated, runtimeMs: run.runtimeMs, error };
+    } finally {
+      try { rmSync(tmp, { recursive: true, force: true }); } catch {}
     }
   }
 }

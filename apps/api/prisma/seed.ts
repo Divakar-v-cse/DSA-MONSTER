@@ -7,6 +7,7 @@ import { problemsSeed } from './data/problems';
 import { bossesSeed } from './data/bosses';
 import { EVOLUTION_BY_MODULE } from './data/tracks-seed';
 import { buildLangTrackSeed } from './data/langtrack-seed';
+import { ARENA_PROBLEMS, arenaStarter } from './data/arena-problems';
 import { MASTERY_LEVELS } from './data/mastery-levels';
 import { starterFor } from './data/track-starters';
 import { levelFromXp, dateKey, weekKey } from '../src/common/xp';
@@ -120,6 +121,9 @@ async function main() {
   await prisma.masteryTopic.deleteMany();
   await prisma.masteryModule.deleteMany();
   await prisma.masteryLevel.deleteMany();
+  await prisma.arenaSubmission.deleteMany();
+  await prisma.arenaTestCase.deleteMany();
+  await prisma.arenaProblem.deleteMany();
   await prisma.trackSubmission.deleteMany();
   await prisma.topicCompletion.deleteMany();
   await prisma.trackProgress.deleteMany();
@@ -520,6 +524,21 @@ async function main() {
   await prisma.trackProblem.createMany({ data: tracks.problems.map(({ solution, ...p }) => ({ ...p, examples: p.examples as any, hints: p.hints as any, starterCode: p.starterCode as any, difficulty: p.difficulty as any })) });
   await prisma.trackTestCase.createMany({ data: tracks.tests });
   console.log(`  tracks: ${tracks.languages.length} languages, ${tracks.modules.length} modules, ${tracks.topics.length} topics, ${tracks.problems.length} problems, ${tracks.tests.length} tests`);
+  await prisma.arenaProblem.createMany({
+    data: ARENA_PROBLEMS.map((p, i) => ({
+      id: `arena--${p.slug}`, slug: p.slug, title: p.title, titleKn: p.titleKn, level: p.level, difficulty: p.difficulty,
+      tags: p.tags as any, statement: p.statement, constraints: p.constraints, examples: p.examples as any, hints: p.hints as any,
+      starterCode: arenaStarter() as any, order: i + 1, timeLimitMs: p.timeLimitMs ?? 3000, published: true,
+    })),
+  });
+  const arenaTests: any[] = [];
+  for (const p of ARENA_PROBLEMS) {
+    const id = `arena--${p.slug}`;
+    p.examples.forEach((e, i) => arenaTests.push({ id: `arenatc--${p.slug}--s${i}`, problemId: id, input: e.input, expectedOutput: e.output, isSample: true, order: i }));
+    p.tests.forEach((t, i) => arenaTests.push({ id: `arenatc--${p.slug}--h${i}`, problemId: id, input: t.input, expectedOutput: t.output, isSample: false, order: 100 + i }));
+  }
+  await prisma.arenaTestCase.createMany({ data: arenaTests });
+  console.log(`  arena: ${ARENA_PROBLEMS.length} problems, ${arenaTests.length} tests`);
 
   // Demo learner: Arjun follows the Python track and already conquered the first two topics.
   const solutionBySlug = new Map(tracks.problems.map((p) => [p.slug, p.solution]));

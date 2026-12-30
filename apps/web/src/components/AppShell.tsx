@@ -16,9 +16,7 @@ import { useState } from 'react';
 const NAV = [
   { href: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
   { href: '/tracks', label: 'Learning Tracks', icon: Route },
-  { href: '/python', label: 'Python Mastery', icon: GraduationCap },
-  { href: '/worlds', label: 'DSA Worlds', icon: Map },
-  { href: '/arena', label: 'Coding Arena', icon: Code2 },
+  { href: '/arena', label: 'Problem Solving Arena', icon: Code2 },
   { href: '/mentor', label: 'AI Mentor', icon: Sparkles },
   { href: '/leaderboard', label: 'Leaderboard', icon: Trophy },
   { href: '/multiplayer', label: 'Multiplayer', icon: Swords },

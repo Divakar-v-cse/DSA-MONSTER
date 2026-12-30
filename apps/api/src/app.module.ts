@@ -12,6 +12,7 @@ import { GamificationModule } from './gamification/gamification.module';
 import { MentorModule } from './mentor/mentor.module';
 import { TracksModule } from './tracks/tracks.module';
 import { MasteryModule } from './mastery/mastery.module';
+import { ArenaModule } from './arena/arena.module';
 import { SocialModule } from './social/social.module';
 import { AdminModule } from './admin/admin.module';
 import { JwtAuthGuard, RolesGuard } from './common/guards';
@@ -31,6 +32,7 @@ import { HealthController } from './health.controller';
     MentorModule,
     TracksModule,
     MasteryModule,
+    ArenaModule,
     SocialModule,
     AdminModule,
   ],
