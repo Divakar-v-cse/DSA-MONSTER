@@ -13,14 +13,16 @@
     "dev:web": "npm run dev -w apps/web",
     "dev:api": "npm run start:dev -w apps/api",
     "dev:mobile": "npm run start -w apps/mobile",
-    "build": "npm run build -w apps/api && npm run build -w apps/web",
+    "build": "npm run prisma:generate -w apps/api && npm run build -w apps/api && npm run build -w apps/web",
     "start": "concurrently -n API,WEB -c green,cyan \"npm run start:prod -w apps/api\" \"npm run start -w apps/web\"",
     "db:push": "npm run prisma:push -w apps/api",
     "db:seed": "npm run prisma:seed -w apps/api",
     "db:studio": "npm run prisma:studio -w apps/api",
     "typecheck": "npm run typecheck -w apps/api && npm run typecheck -w apps/web",
     "infra:up": "docker compose up -d db cache",
-    "infra:down": "docker compose down"
+    "infra:down": "docker compose down",
+    "vercel-build": "npm run build -w apps/web",
+    "prisma:generate": "npm run prisma:generate -w apps/api"
   },
   "devDependencies": {
     "concurrently": "^9.2.1",

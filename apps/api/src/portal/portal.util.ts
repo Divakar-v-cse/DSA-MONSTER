@@ -80,4 +80,4 @@ export class SlidingWindow {
   }
 }
 
-export const clientIp = (req: any): string => String(req?.ip || req?.headers?.['x-forwarded-for'] || 'unknown').split(',')[0].trim();
+export const clientIp = (req: any): string => String(req?.headers?.['x-forwarded-for'] || req?.ip || 'unknown').split(',')[0].trim();
