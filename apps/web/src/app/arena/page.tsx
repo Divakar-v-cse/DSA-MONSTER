@@ -77,10 +77,10 @@ export default function ProblemSolvingArenaPage() {
               <p className="eyebrow"><Swords className="h-3.5 w-3.5" /> Problem Solving Arena</p>
               <h1 className="mt-3 font-display text-3xl font-bold leading-[1.05] tracking-tight sm:text-4xl">See your code <span className="text-grad-lime">think</span>.</h1>
               <p className="mt-3 text-sm leading-relaxed text-muted">
-                Learn your language in Learning Tracks, prove it with 80% verified mastery, earn your programming rank — then enter the Arena. Every run here is executed for real and traced line by line: variables, loops, arrays, call stack and errors, synchronised with your own code.
+                Learn your language in Learning Tracks, earn your programming rank — then sharpen it in the Arena, which is open to every student from day one. Every run here is executed for real and traced line by line: variables, loops, arrays, call stack and errors, synchronised with your own code.
               </p>
               <div className="mt-4 flex flex-wrap gap-2">
-                <span className="chip border-lime/30 text-lime"><ShieldCheck className="h-3 w-3" /> 80% verified mastery to enter</span>
+                <span className="chip border-lime/30 text-lime"><ShieldCheck className="h-3 w-3" /> Open to every student</span>
                 <span className="chip"><Terminal className="h-3 w-3" /> Live execution trace</span>
                 <span className="chip"><Trophy className="h-3 w-3 text-amber" /> 5 levels · {catalog.totalProblems} original problems</span>
               </div>

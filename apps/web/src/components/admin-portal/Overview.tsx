@@ -34,7 +34,7 @@ export function Overview() {
       </div>
 
       <div className="grid gap-4 lg:grid-cols-2">
-        <Panel title="Student rank distribution" subtitle="Ranks come from the server-side mastery engine (80% required for Arena eligibility).">
+        <Panel title="Student rank distribution" subtitle="Ranks come from the server-side mastery engine; the Arena is open to every student.">
           {data.rankDistribution.length === 0 ? <p className="text-[12.5px] text-muted">No students yet.</p> : (
             <div className="space-y-2">
               {data.rankDistribution.map((r: any) => (

@@ -41,12 +41,12 @@ export default function ArenaProblemPage() {
           <div className="card relative overflow-hidden p-8 text-center">
             <div className="pointer-events-none absolute -top-24 left-1/2 h-52 w-52 -translate-x-1/2 rounded-full bg-amber/10 blur-3xl" />
             <span className="relative mx-auto flex h-16 w-16 items-center justify-center rounded-2xl border border-amber/30 bg-amber/10 text-amber"><Lock className="h-7 w-7" /></span>
-            <h1 className="relative mt-5 font-display text-3xl font-bold">{locked.code === 'LEVEL_LOCKED' ? 'This level is still locked' : 'The Arena is still locked'}</h1>
+            <h1 className="relative mt-5 font-display text-3xl font-bold">{locked.code === 'LEVEL_LOCKED' ? 'This level is still locked' : 'This Arena problem is not available'}</h1>
             <p className="relative mt-2 text-sm text-amber">{locked.message}</p>
             <p className="relative mx-auto mt-3 max-w-md text-sm leading-relaxed text-muted">
               {locked.code === 'LEVEL_LOCKED'
                 ? 'Solve the required problems in the previous level to open this one. The rule is enforced on the server for every request.'
-                : 'Reach 80% verified programming mastery in Learning Tracks to enter the Problem Solving Arena. Mastery comes from real stage completions, coding submissions and mastery tests — never from time spent.'}
+                : 'This problem is not available right now. It may be unpublished, or the Arena may be temporarily disabled by the administrator.'}
             </p>
             <Link href="/arena" className="btn-primary relative mt-6"><ArrowLeft className="h-4 w-4" /> Back to the Arena</Link>
           </div>

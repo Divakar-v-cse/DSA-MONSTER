@@ -46,19 +46,19 @@ const P = (slug: string) => ARENA_PROBLEMS.find((p) => p.slug === slug)!;
 async function main() {
   const stamp = Date.now().toString().slice(-6);
 
-  console.log('— A fresh student is locked out of the Arena —');
+  console.log('— A fresh student enters the Arena directly (no 80% gate) —');
   const reg = await call('POST', '/auth/register', '', { name: 'Arena E2E', username: `are2e_${stamp}`, email: `are2e_${stamp}@dsamonster.in`, password: 'Monster@123' });
   if (reg.status >= 400) throw new Error('register failed ' + JSON.stringify(reg.body));
   const me = reg.cookie;
   const m0 = await call('GET', '/arena/mastery', me);
-  check('mastery starts at 0% with rank Code Rookie and no eligibility', m0.status === 200 && m0.body.eligible === false && m0.body.selected?.mastery === 0 && m0.body.selected?.rank?.name === 'Code Rookie', m0.body?.selected);
-  check('mastery lists languages + remaining requirements (server-computed)', m0.body.languages?.length === 5 && m0.body.selected?.remaining?.length >= 2, m0.body?.selected?.remaining);
+  check('mastery starts at 0% with rank Code Rookie and the Arena is open (no 80% gate)', m0.status === 200 && m0.body.eligible === true && m0.body.selected?.mastery === 0 && m0.body.selected?.rank?.name === 'Code Rookie', m0.body?.selected);
+  check('mastery lists languages + progress hints and never asks for an 80% gate', m0.body.languages?.length === 5 && m0.body.selected?.remaining?.length >= 1 && !m0.body.selected.remaining.some((r: string) => r.includes('80%')), m0.body?.selected?.remaining);
   const cat0 = await call('GET', '/arena/catalog', me);
-  check('catalog hides the Arena until 80% verified mastery', cat0.status === 200 && cat0.body.eligible === false && cat0.body.levels.every((l: any) => l.unlocked === false), cat0.body?.eligible);
-  const runLocked = await call('POST', '/arena/problems/arena-max-in-array/run', me, { language: 'python', sourceCode: 'print(9)' });
-  check('direct run of an Arena problem is rejected with 403 ARENA_LOCKED', runLocked.status === 403 && runLocked.body.code === 'ARENA_LOCKED', runLocked.body?.code);
+  check('catalog opens for a brand-new student: Level 1 unlocked, higher levels chained by solves (no 80% gate)', cat0.status === 200 && cat0.body.eligible === true && cat0.body.levels[0].unlocked === true && cat0.body.levels.slice(1).every((l: any) => l.unlocked === false), cat0.body?.levels?.map((l: any) => `${l.level}:${l.unlocked}`));
+  const runOpen = await call('POST', '/arena/problems/arena-max-in-array/run', me, { language: 'python', sourceCode: 'print(8)' });
+  check('a student at 0% mastery can run Arena code (no ARENA_LOCKED) and wrong output is judged', [200, 201].includes(runOpen.status) && runOpen.body.status === 'WRONG_ANSWER' && runOpen.body.code !== 'ARENA_LOCKED', { status: runOpen.status, code: runOpen.body?.code, judged: runOpen.body?.status });
   const getLocked = await call('GET', '/arena/problems/arena-max-in-array', me);
-  check('direct problem access is rejected (403 ARENA_LOCKED)', getLocked.status === 403, getLocked.status);
+  check('direct problem access works for a student at 0% mastery', getLocked.status === 200 && Array.isArray(getLocked.body.sampleTests), getLocked.status);
 
   console.log('— Programming mastery: complete the Python track (4 authored topics) —');
   await completePythonTrack(me);
@@ -67,7 +67,7 @@ async function main() {
   check('Python verified mastery is 100% after every stage + mastery test + coding', py.mastery === 100 && py.completedTopics === 4 && py.totalTopics === 4 && py.codingPassed === 16, py);
   check('weak topics list is empty and no requirements remain', py.weakTopics.length === 0 && py.remaining.filter((r: string) => !r.includes('projects')).length === 0, py.remaining);
   check('rank advances on verified mastery: Problem Solver (rank 6), Arena eligible', py.eligible === true && py.rank.rank === 6 && py.rank.name === 'Problem Solver' && m1.body.eligible === true, py.rank);
-  check('other languages stay at 0% (no cross-language mastery)', m1.body.languages.filter((l: any) => l.key !== 'python').every((l: any) => l.mastery === 0 && !l.eligible));
+  check('other languages stay at 0% (no cross-language mastery)', m1.body.languages.filter((l: any) => l.key !== 'python').every((l: any) => l.mastery === 0));
 
   console.log('— Problem Solving Arena catalog, locks and problem view —');
   const cat = await call('GET', '/arena/catalog', me);
@@ -136,7 +136,7 @@ async function main() {
   const hist = await call('GET', '/arena/submissions', me);
   check('submission history is recorded with status and timings', hist.body.submissions?.length >= 7 && hist.body.submissions[0].problem?.slug && hist.body.submissions[0].status, hist.body?.submissions?.length);
 
-  // A second student at 50% must still be locked (80% rule is enforced on verified mastery, not on attempts).
+  // A second student with partial mastery must still get in: the 80% gate was removed, the Arena is open to everyone.
   const r2 = await call('POST', '/auth/register', '', { name: 'Half Mastery', username: `are2h_${stamp}`, email: `are2h_${stamp}@dsamonster.in`, password: 'Monster@123' });
   const me2 = r2.cookie;
   const t0 = (LANG_TRACKS.python.topics.filter((t) => t.status === 'PUBLISHED') as AuthoredTopic[])[0];
@@ -147,8 +147,8 @@ async function main() {
   await call('POST', `${b2}/teacher/check`, me2, { answer: t0.teacher.check.answer });
   const m2 = await call('GET', '/arena/mastery', me2);
   const p2 = m2.body.languages.find((l: any) => l.key === 'python');
-  check('opening stages without passing problems/mastery gives partial mastery only — Arena stays locked', p2.mastery > 0 && p2.mastery < 80 && p2.eligible === false && m2.body.eligible === false, p2);
-  check('a half-done student is rejected by the Arena API too', (await call('GET', '/arena/problems/arena-max-in-array', me2)).status === 403);
+  check('partial mastery (stages opened, nothing passed) scores below 80% yet the Arena stays open', p2.mastery > 0 && p2.mastery < 80 && p2.eligible === true && m2.body.eligible === true, { mastery: p2.mastery, eligible: p2.eligible });
+  check('a half-done student can open Arena problems (everyone has access)', (await call('GET', '/arena/problems/arena-max-in-array', me2)).status === 200);
 
   console.log(`\nArena E2E: ${passed} passed, ${fails.length} failed`);
   if (fails.length) { console.log(fails.map((f) => ' - ' + f).join('\n')); process.exit(1); }

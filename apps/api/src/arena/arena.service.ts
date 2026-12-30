@@ -8,7 +8,7 @@ import { RunArenaDto, SubmitArenaDto } from './arena.dto';
 import { ARENA_REFERENCES } from './arena-bank';
 
 const STAGE_FLAGS = ['conceptDone', 'visualDone', 'codeDone', 'teacherDone', 'practiceDone', 'logicPassed', 'masteryPassed'] as const;
-const MASTERY_REQUIRED = 80;
+// Arena access is NOT gated by a mastery percentage; the former 80% requirement was removed.
 
 export const RANKS = [
   { rank: 1, name: 'Code Rookie', nameKn: 'ಕೋಡ್ ರೂಕಿ', min: 0 },
@@ -110,13 +110,12 @@ export class ArenaService {
       const mastery = total ? Math.round(sum / total) : 0;
       const { rank, nextRank } = this.rankFor(mastery, arenaSolved);
       const codingPassed = list.reduce((n, t) => n + (codingByTopic.get(t.id) || 0), 0);
-      const eligible = mastery >= MASTERY_REQUIRED && total > 0;
+      // Arena access is open to every student; verified mastery only drives rank and progress hints.
+      const eligible = total > 0;
       const remaining: string[] = [];
-      if (!eligible) remaining.push(`Reach ${MASTERY_REQUIRED}% verified mastery (now ${mastery}%).`);
       const incomplete = total - completedTopics;
       if (incomplete > 0) remaining.push(`Complete and pass the mastery test for ${incomplete} remaining topic${incomplete === 1 ? '' : 's'}.`);
       if (weak.length) remaining.push(`Revise weak topics: ${weak.slice(0, 3).map((w) => w.title).join(', ')}.`);
-      if (!eligible) remaining.push('Every stage needs real submissions: reading check, visual check, code run, teacher check, guided problem, logic problems and the mastery test.');
       return {
         key: l.key, name: l.name, color: l.color, mastery,
         completedTopics, totalTopics: total, codingPassed, masteryTestsPassed,
@@ -129,7 +128,7 @@ export class ArenaService {
     const best = [...perLang].sort((a, b) => b.mastery - a.mastery)[0] || null;
     const selected = perLang.find((l) => l.selected) || best;
     return {
-      required: MASTERY_REQUIRED,
+      required: 0,
       languages: perLang,
       selected,
       eligible: perLang.some((l) => l.eligible),
@@ -147,18 +146,9 @@ export class ArenaService {
     }
   }
 
-  private async assertEligible(userId: string) {
+  private async assertEligible(_userId: string) {
+    // The Arena is open to every signed-in student; only the administrator switch can close it.
     await this.assertArenaEnabled();
-    const m = await this.mastery(userId);
-    if (!m.eligible) {
-      throw new ForbiddenException({
-        code: 'ARENA_LOCKED',
-        message: `The Problem Solving Arena unlocks at ${MASTERY_REQUIRED}% verified programming mastery. Complete your language track first.`,
-        mastery: m.selected?.mastery ?? 0,
-        remaining: m.selected?.remaining ?? [],
-      });
-    }
-    return m;
   }
 
   // ------------------------------------------------------------------ catalog
@@ -183,7 +173,7 @@ export class ArenaService {
     // Level 1 opens first; each next level needs 3 solves in the previous one (or all of them if fewer exist).
     let previousSolved = true;
     const withLocks = levels.map((lv) => {
-      const unlocked = m.eligible && previousSolved && lv.total > 0;
+      const unlocked = previousSolved && lv.total > 0;
       const need = Math.min(3, lv.total);
       previousSolved = previousSolved && lv.solved >= need;
       return { ...lv, unlocked, neededToUnlockNext: need };
