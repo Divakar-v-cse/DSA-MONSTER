@@ -192,7 +192,7 @@ export default function MasteryTopicPage() {
     );
   }
 
-  const accent = topic.level.color || '#B6FF3B';
+  const accent = topic.level.color || '#B44CFF';
   const title = kn ? topic.titleKn || topic.title : topic.title;
   const summary = kn ? topic.summaryKn || topic.summary : topic.summary;
 
@@ -261,7 +261,7 @@ export default function MasteryTopicPage() {
                 aria-current={isActive ? 'step' : undefined}
                 className={cn(
                   'group relative flex flex-col items-start gap-1 rounded-2xl border p-3 text-left transition',
-                  isActive ? 'border-lime/50 bg-lime/[0.08] shadow-[0_0_30px_-12px_rgba(182,255,59,0.5)]' : done ? 'border-lime/20 bg-white/[0.03] hover:border-lime/40' : locked ? 'cursor-not-allowed border-white/[0.05] bg-white/[0.015] opacity-60' : 'border-white/[0.1] bg-white/[0.03] hover:border-white/25',
+                  isActive ? 'border-lime/50 bg-lime/[0.08] shadow-[0_0_30px_-12px_rgba(180,76,255,0.5)]' : done ? 'border-lime/20 bg-white/[0.03] hover:border-lime/40' : locked ? 'cursor-not-allowed border-white/[0.05] bg-white/[0.015] opacity-60' : 'border-white/[0.1] bg-white/[0.03] hover:border-white/25',
                 )}
               >
                 <span className={cn('flex h-6 w-6 items-center justify-center rounded-lg text-[11px] font-bold', done ? 'bg-lime text-[#07090D]' : isActive ? 'bg-lime/20 text-lime' : locked ? 'bg-white/[0.06] text-muted' : 'bg-white/10 text-frost')}>

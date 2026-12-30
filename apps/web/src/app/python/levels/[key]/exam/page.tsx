@@ -743,14 +743,14 @@ function ResultScreen({ result, kn, onRetake }: { result: ReviewResult; kn: bool
   return (
     <div className="space-y-5">
       <div className={cn('card relative overflow-hidden p-6 sm:p-8', result.passed ? 'border-lime/30' : 'border-amber-400/30')}>
-        <div className="pointer-events-none absolute -right-24 -top-24 h-64 w-64 rounded-full blur-3xl" style={{ background: result.passed ? 'rgba(182,255,59,0.12)' : 'rgba(251,191,36,0.1)' }} />
+        <div className="pointer-events-none absolute -right-24 -top-24 h-64 w-64 rounded-full blur-3xl" style={{ background: result.passed ? 'rgba(180,76,255,0.12)' : 'rgba(251,191,36,0.1)' }} />
         <div className="relative flex flex-col items-start gap-5 sm:flex-row sm:items-center">
           <div className={cn('flex h-24 w-24 shrink-0 flex-col items-center justify-center rounded-3xl border font-display', result.passed ? 'border-lime/40 bg-lime/10 text-lime' : 'border-amber-400/40 bg-amber-400/10 text-amber-300')}>
             <span className="text-4xl font-bold leading-none">{result.score}%</span>
             <span className="mt-1 text-[10px] uppercase tracking-wider">{result.earned}/{result.totalPoints} pts</span>
           </div>
           <div className="min-w-0 flex-1">
-            <p className="text-[11px] font-semibold uppercase tracking-[0.28em]" style={{ color: result.passed ? '#B6FF3B' : '#FCD34D' }}>{result.passed ? (kn ? 'ಉತ್ತೀರ್ಣ' : 'Passed') : kn ? 'ಇನ್ನೂ ಉತ್ತೀರ್ಣವಾಗಿಲ್ಲ' : 'Not passed yet'}</p>
+            <p className="text-[11px] font-semibold uppercase tracking-[0.28em]" style={{ color: result.passed ? '#B44CFF' : '#FCD34D' }}>{result.passed ? (kn ? 'ಉತ್ತೀರ್ಣ' : 'Passed') : kn ? 'ಇನ್ನೂ ಉತ್ತೀರ್ಣವಾಗಿಲ್ಲ' : 'Not passed yet'}</p>
             <h1 className="mt-1 font-display text-2xl font-bold sm:text-3xl">{result.level.title} · {kn ? 'ಅಂತಿಮ ಪರೀಕ್ಷೆ' : 'Final exam'}</h1>
             <p className="mt-1.5 text-sm leading-relaxed text-muted">
               {result.passed

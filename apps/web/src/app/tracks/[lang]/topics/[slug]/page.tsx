@@ -189,7 +189,7 @@ export default function TrackTopicPage() {
       <AppShell>
         <div className="mx-auto max-w-xl">
           <div className="card relative overflow-hidden p-8 text-center">
-            <div className="pointer-events-none absolute inset-x-0 top-0 h-40 bg-[radial-gradient(60%_100%_at_50%_0%,rgba(255,184,77,0.12),transparent_70%)]" />
+            <div className="pointer-events-none absolute inset-x-0 top-0 h-40 bg-[radial-gradient(60%_100%_at_50%_0%,rgba(255,194,77,0.12),transparent_70%)]" />
             <span className="relative mx-auto flex h-20 w-20 items-center justify-center rounded-3xl border border-amber/30 bg-amber/10 text-amber">
               <Lock className="h-9 w-9" />
             </span>

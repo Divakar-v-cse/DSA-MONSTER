@@ -35,7 +35,7 @@ export function WorldMap({
       <div className={cn('relative w-full', compact ? 'min-w-[700px]' : 'min-w-[690px]')} style={{ height: compact ? 292 : 390 }}>
         <div className="absolute inset-0 overflow-hidden rounded-2xl border border-white/[0.05] bg-[#070A10]">
           <div className="absolute inset-0 dot-bg opacity-40" />
-          <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_30%_25%,rgba(57,230,210,0.08),transparent_55%),radial-gradient(ellipse_at_75%_75%,rgba(167,139,250,0.1),transparent_55%)]" />
+          <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_30%_25%,rgba(61,139,255,0.08),transparent_55%),radial-gradient(ellipse_at_75%_75%,rgba(192,132,252,0.1),transparent_55%)]" />
           {Array.from({ length: 36 }).map((_, i) => (
             <span key={i} className="absolute h-[2px] w-[2px] rounded-full bg-white/25" style={{ left: `${(i * 37 + 11) % 100}%`, top: `${(i * 53 + 7) % 100}%`, opacity: 0.15 + (i % 4) * 0.12 }} />
           ))}
@@ -44,9 +44,9 @@ export function WorldMap({
         <svg viewBox="0 0 100 100" preserveAspectRatio="none" className="pointer-events-none absolute inset-0 h-full w-full" aria-hidden>
           <defs>
             <linearGradient id="map-line" x1="0" y1="0" x2="1" y2="0">
-              <stop stopColor="#B6FF3B" stopOpacity="0.55" />
-              <stop offset="0.5" stopColor="#39E6D2" stopOpacity="0.55" />
-              <stop offset="1" stopColor="#A78BFA" stopOpacity="0.55" />
+              <stop stopColor="#B44CFF" stopOpacity="0.55" />
+              <stop offset="0.5" stopColor="#3D8BFF" stopOpacity="0.55" />
+              <stop offset="1" stopColor="#C084FC" stopOpacity="0.55" />
             </linearGradient>
           </defs>
           <polyline points={points} fill="none" stroke="url(#map-line)" strokeWidth="2" strokeDasharray="1.2 1.6" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
@@ -71,7 +71,7 @@ export function WorldMap({
               >
                 <Icon name={w.icon} className={compact ? 'h-5 w-5' : 'h-6 w-6'} />
                 {complete && (
-                  <span className="absolute -right-1.5 -top-1.5 flex h-5 w-5 items-center justify-center rounded-full bg-lime text-[#07090D] shadow-[0_0_10px_rgba(182,255,59,0.7)]"><Check className="h-3 w-3" strokeWidth={3} /></span>
+                  <span className="absolute -right-1.5 -top-1.5 flex h-5 w-5 items-center justify-center rounded-full bg-lime text-[#07090D] shadow-[0_0_10px_rgba(180,76,255,0.7)]"><Check className="h-3 w-3" strokeWidth={3} /></span>
                 )}
                 {locked && (
                   <span className="absolute -right-1.5 -top-1.5 flex h-5 w-5 items-center justify-center rounded-full border border-white/10 bg-[#0B1119] text-muted"><Lock className="h-2.5 w-2.5" /></span>

@@ -148,15 +148,15 @@ export function CodeStage({
                     base: 'vs-dark', inherit: true,
                     rules: [
                       { token: 'comment', foreground: '5B6B7C', fontStyle: 'italic' },
-                      { token: 'keyword', foreground: 'A78BFA' },
-                      { token: 'string', foreground: 'B6FF3B' },
-                      { token: 'number', foreground: '39E6D2' },
+                      { token: 'keyword', foreground: 'C084FC' },
+                      { token: 'string', foreground: 'B44CFF' },
+                      { token: 'number', foreground: '3D8BFF' },
                       { token: 'type', foreground: '7DD3FC' },
                     ],
                     colors: {
                       'editor.background': '#080C12', 'editor.foreground': '#D7E3EE', 'editorLineNumber.foreground': '#2E3B4A',
-                      'editorLineNumber.activeForeground': '#8A97A8', 'editor.selectionBackground': '#39E6D233', 'editor.lineHighlightBackground': '#FFFFFF06',
-                      'editorCursor.foreground': '#B6FF3B', 'editorIndentGuide.background1': '#FFFFFF0D', 'scrollbarSlider.background': '#FFFFFF14',
+                      'editorLineNumber.activeForeground': '#8A97A8', 'editor.selectionBackground': '#3D8BFF33', 'editor.lineHighlightBackground': '#FFFFFF06',
+                      'editorCursor.foreground': '#B44CFF', 'editorIndentGuide.background1': '#FFFFFF0D', 'scrollbarSlider.background': '#FFFFFF14',
                     },
                   });
                 }}

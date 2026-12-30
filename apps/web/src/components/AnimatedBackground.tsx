@@ -22,7 +22,7 @@ export function AnimatedBackground({ density = 1, className = '' }: { density?: 
     const fontSize = 13;
     let columns: { x: number; y: number; speed: number; hue: string; length: number }[] = [];
 
-    const palette = ['rgba(182,255,59,', 'rgba(57,230,210,', 'rgba(167,139,250,', 'rgba(237,245,247,'];
+    const palette = ['rgba(180,76,255,', 'rgba(61,139,255,', 'rgba(192,132,252,', 'rgba(237,245,247,'];
 
     const resize = () => {
       width = canvas.clientWidth;

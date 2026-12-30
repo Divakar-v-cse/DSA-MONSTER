@@ -117,7 +117,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           </div>
           <div className="mt-3 grid grid-cols-7 gap-1">
             {Array.from({ length: 7 }).map((_, i) => (
-              <span key={i} className={cn('h-1.5 rounded-full', i < Math.min(7, user.streak) ? 'bg-lime shadow-[0_0_8px_rgba(182,255,59,0.6)]' : 'bg-white/10')} />
+              <span key={i} className={cn('h-1.5 rounded-full', i < Math.min(7, user.streak) ? 'bg-lime shadow-[0_0_8px_rgba(180,76,255,0.6)]' : 'bg-white/10')} />
             ))}
           </div>
         </div>
@@ -210,7 +210,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             const active = pathname === item.href || (item.href !== '/dashboard' && pathname.startsWith(item.href + '/'));
             return (
               <Link key={item.href} href={item.href} className={cn('relative flex flex-col items-center gap-1 py-2.5 text-[10px] font-semibold transition', active ? 'text-lime' : 'text-muted')}>
-                {active && <span className="absolute top-0 h-0.5 w-8 rounded-full bg-lime shadow-[0_0_12px_rgba(182,255,59,0.9)]" />}
+                {active && <span className="absolute top-0 h-0.5 w-8 rounded-full bg-lime shadow-[0_0_12px_rgba(180,76,255,0.9)]" />}
                 <item.icon className="h-[19px] w-[19px]" />
                 {item.label}
               </Link>

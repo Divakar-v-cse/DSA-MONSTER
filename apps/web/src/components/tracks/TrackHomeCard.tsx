@@ -97,7 +97,7 @@ export function TrackHomeCard() {
           <div className="rounded-2xl border border-amber/15 bg-amber/[0.05] p-3">
             <p className="flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider text-amber"><Flame className="h-3 w-3" /> Today</p>
             <p className="mt-1 font-display text-xl font-bold text-amber">{formatNumber(stats.xpToday)} <span className="text-[10px] font-semibold text-muted">/ {stats.dailyGoalXp} XP</span></p>
-            <div className="mt-1.5"><Progress value={todayPct} color="#FFB84D" height={4} /></div>
+            <div className="mt-1.5"><Progress value={todayPct} color="#FFC24D" height={4} /></div>
           </div>
         </div>
 

@@ -5,9 +5,10 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import {
   BarChart3, BookOpen, Code2, Eye, EyeOff, FileCheck2, FolderKanban, GraduationCap, KeyRound, LayoutDashboard,
-  ListChecks, LogOut, Loader2, Settings, ShieldCheck, Users,
+  ListChecks, LogOut, Loader2, Settings, Users,
 } from 'lucide-react';
 import { AdminApiError, adminGet, adminPost, goAdminLogin } from '@/lib/adminApi';
+import { MonsterMark } from '@/components/Logo';
 import { btnGhost, btnPrimary, Field, inputCls, ModalBox } from './portalUi';
 import { cn } from '@/lib/utils';
 
@@ -68,7 +69,7 @@ export function PortalShell({ children }: { children: React.ReactNode }) {
       <div className="flex min-h-screen">
         <aside className="sticky top-0 hidden h-screen w-[236px] shrink-0 flex-col border-r border-white/[0.07] bg-[#060A0F]/95 lg:flex">
           <Link href="/admin" className="flex items-center gap-3 px-5 py-5">
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl border border-lime/40 bg-lime/10"><ShieldCheck className="h-5 w-5 text-lime" /></div>
+            <MonsterMark size={40} />
             <div>
               <p className="font-display text-[15px] font-bold leading-none tracking-tight">DSA MONSTER</p>
               <p className="mt-1 font-mono text-[9px] uppercase tracking-[0.25em] text-cyan/80">admin portal</p>
@@ -79,7 +80,7 @@ export function PortalShell({ children }: { children: React.ReactNode }) {
               const active = item.exact ? pathname === item.href : pathname === item.href || pathname.startsWith(item.href + '/');
               const Icon = item.icon;
               return (
-                <Link key={item.href} href={item.href} className={cn('flex items-center gap-2.5 rounded-lg px-3 py-2 text-[13px] transition', active ? 'bg-lime/10 text-lime shadow-[inset_2px_0_0_#B6FF3B]' : 'text-frost/70 hover:bg-white/[0.04] hover:text-frost')}>
+                <Link key={item.href} href={item.href} className={cn('flex items-center gap-2.5 rounded-lg px-3 py-2 text-[13px] transition', active ? 'bg-lime/10 text-lime shadow-[inset_2px_0_0_#B44CFF]' : 'text-frost/70 hover:bg-white/[0.04] hover:text-frost')}>
                   <Icon className="h-[15px] w-[15px]" /> {item.label}
                 </Link>
               );
@@ -103,7 +104,7 @@ export function PortalShell({ children }: { children: React.ReactNode }) {
         <div className="flex min-w-0 flex-1 flex-col">
           <header className="sticky top-0 z-30 flex items-center justify-between gap-3 border-b border-white/[0.07] bg-[#04070B]/85 px-4 py-3 backdrop-blur lg:px-7">
             <div className="flex items-center gap-3">
-              <span className="flex h-8 w-8 items-center justify-center rounded-lg border border-lime/40 bg-lime/10 lg:hidden"><ShieldCheck className="h-4 w-4 text-lime" /></span>
+              <span className="lg:hidden"><MonsterMark size={34} /></span>
               <div>
                 <p className="font-mono text-[9.5px] uppercase tracking-[0.25em] text-cyan/80">DSA MONSTER · admin portal</p>
                 <p className="font-display text-[15px] font-semibold tracking-tight">{NAV.find((n) => (n.exact ? pathname === n.href : pathname.startsWith(n.href)))?.label || 'Admin'}</p>

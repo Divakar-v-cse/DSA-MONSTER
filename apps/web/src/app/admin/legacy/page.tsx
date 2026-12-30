@@ -155,8 +155,8 @@ export default function AdminPage() {
           <div className="space-y-5">
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-6">
               {[
-                ['Students', overview.kpis.students, Users, '#B6FF3B'], ['Active today', overview.kpis.activeToday, Activity, '#39E6D2'], ['Problems', overview.kpis.problems, Code2, '#A78BFA'],
-                ['Submissions', overview.kpis.submissions, TrendingUp, '#FFB84D'], ['Acceptance', `${overview.kpis.acceptanceRate}%`, Check, '#B6FF3B'], ['Total XP', formatNumber(overview.kpis.totalXpAwarded), Zap, '#39E6D2'],
+                ['Students', overview.kpis.students, Users, '#B44CFF'], ['Active today', overview.kpis.activeToday, Activity, '#3D8BFF'], ['Problems', overview.kpis.problems, Code2, '#C084FC'],
+                ['Submissions', overview.kpis.submissions, TrendingUp, '#FFC24D'], ['Acceptance', `${overview.kpis.acceptanceRate}%`, Check, '#B44CFF'], ['Total XP', formatNumber(overview.kpis.totalXpAwarded), Zap, '#3D8BFF'],
               ].map(([label, value, I, color]: any) => (
                 <div key={label} className="card p-4"><div className="flex items-center justify-between"><p className="text-[10px] font-semibold uppercase tracking-wider text-muted">{label}</p><I className="h-4 w-4" style={{ color }} /></div><p className="mt-2 font-display text-3xl font-bold" style={{ color }}>{value}</p></div>
               ))}

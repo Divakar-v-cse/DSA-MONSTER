@@ -232,7 +232,7 @@ export function ArenaWorkspace({ problem: initial }: { problem: Problem }) {
               height={392}
               language={meta.monaco}
               theme="dsa-monster"
-              beforeMount={(monaco: any) => { monaco.editor.defineTheme('dsa-monster', { base: 'vs-dark', inherit: true, rules: [{ token: 'comment', foreground: '6B7A8F', fontStyle: 'italic' }, { token: 'keyword', foreground: 'B6FF3B' }, { token: 'string', foreground: 'F2C94C' }, { token: 'number', foreground: '5CE1E6' }, { token: 'type', foreground: '5CE1E6' }], colors: { 'editor.background': '#0A0F14', 'editor.lineHighlightBackground': '#141C24', 'editorLineNumber.foreground': '#4B5866', 'editorGutter.background': '#0A0F14' } }); }}
+              beforeMount={(monaco: any) => { monaco.editor.defineTheme('dsa-monster', { base: 'vs-dark', inherit: true, rules: [{ token: 'comment', foreground: '6B7A8F', fontStyle: 'italic' }, { token: 'keyword', foreground: 'B44CFF' }, { token: 'string', foreground: 'F2C94C' }, { token: 'number', foreground: '5CE1E6' }, { token: 'type', foreground: '5CE1E6' }], colors: { 'editor.background': '#0A0F14', 'editor.lineHighlightBackground': '#141C24', 'editorLineNumber.foreground': '#4B5866', 'editorGutter.background': '#0A0F14' } }); }}
               value={code}
               onChange={(v) => setCode(v ?? '')}
               options={{ fontSize: 13.5, fontFamily: "'JetBrains Mono', ui-monospace, monospace", minimap: { enabled: false }, scrollBeyondLastLine: false, padding: { top: 10, bottom: 10 }, lineNumbersMinChars: 3, tabSize: lang === 'python' ? 4 : 4, automaticLayout: true, wordWrap: 'on', scrollbar: { verticalScrollbarSize: 8, horizontalScrollbarSize: 8 } }}

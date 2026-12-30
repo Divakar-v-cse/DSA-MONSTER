@@ -6,7 +6,7 @@ import { useRouter } from 'expo-router';
 import { LinearGradient } from 'expo-linear-gradient';
 import { api, getToken, setToken } from '../lib/api';
 
-const C = { bg: '#07090D', card: '#10151D', lime: '#B6FF3B', cyan: '#39E6D2', purple: '#A78BFA', text: '#EDF5F7', muted: '#8A97A8', line: 'rgba(255,255,255,0.09)' };
+const C = { bg: '#07090D', card: '#10151D', lime: '#B44CFF', cyan: '#3D8BFF', purple: '#C084FC', text: '#EDF5F7', muted: '#8A97A8', line: 'rgba(255,255,255,0.09)' };
 
 export default function LoginScreen() {
   const router = useRouter();

@@ -92,7 +92,7 @@ export default function LeaderboardPage() {
                   const colors = first ? ['#FFE27A', '#C58A1A'] : pos === 1 ? ['#D7E0EA', '#7C8A99'] : ['#E8A375', '#8A4B2A'];
                   return (
                     <div key={e.id} className={cn('flex flex-col items-center text-center', first ? 'pb-6' : 'pb-2')}>
-                      {first && <Crown className="mb-2 h-7 w-7 text-amber drop-shadow-[0_0_12px_rgba(255,184,77,0.7)]" />}
+                      {first && <Crown className="mb-2 h-7 w-7 text-amber drop-shadow-[0_0_12px_rgba(255,194,77,0.7)]" />}
                       <div className="relative">
                         <Avatar config={e.avatarConfig} size={first ? 86 : 66} glow={first} />
                         <span className="absolute -bottom-2 left-1/2 flex h-6 w-6 -translate-x-1/2 items-center justify-center rounded-full font-mono text-[11px] font-extrabold text-[#07090D]" style={{ background: `linear-gradient(135deg, ${colors[0]}, ${colors[1]})` }}>{e.rank}</span>

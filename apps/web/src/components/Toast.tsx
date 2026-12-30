@@ -14,10 +14,10 @@ export function useToast() {
 }
 
 const STYLES: Record<ToastType, { border: string; icon: ReactNode; glow: string }> = {
-  success: { border: 'border-lime/30', icon: <CheckCircle2 className="h-5 w-5 text-lime" />, glow: 'shadow-[0_0_40px_-12px_rgba(182,255,59,0.5)]' },
+  success: { border: 'border-lime/30', icon: <CheckCircle2 className="h-5 w-5 text-lime" />, glow: 'shadow-[0_0_40px_-12px_rgba(180,76,255,0.5)]' },
   error: { border: 'border-danger/35', icon: <XCircle className="h-5 w-5 text-[#ff8da1]" />, glow: 'shadow-[0_0_40px_-12px_rgba(255,92,122,0.45)]' },
-  info: { border: 'border-cyan/30', icon: <Info className="h-5 w-5 text-cyan" />, glow: 'shadow-[0_0_40px_-12px_rgba(57,230,210,0.45)]' },
-  warning: { border: 'border-amber/30', icon: <AlertTriangle className="h-5 w-5 text-amber" />, glow: 'shadow-[0_0_40px_-12px_rgba(255,184,77,0.45)]' },
+  info: { border: 'border-cyan/30', icon: <Info className="h-5 w-5 text-cyan" />, glow: 'shadow-[0_0_40px_-12px_rgba(61,139,255,0.45)]' },
+  warning: { border: 'border-amber/30', icon: <AlertTriangle className="h-5 w-5 text-amber" />, glow: 'shadow-[0_0_40px_-12px_rgba(255,194,77,0.45)]' },
 };
 
 export function ToastProvider({ children }: { children: ReactNode }) {

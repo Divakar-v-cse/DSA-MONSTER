@@ -84,9 +84,9 @@ export default function WorldDetailPage() {
             <div className="grid w-full shrink-0 grid-cols-2 gap-2.5 sm:w-auto sm:grid-cols-4 lg:grid-cols-2">
               {[
                 ['Lessons', `${completed}/${lessons.length}`, BookOpen, world.accent],
-                ['Bosses', boss?.defeated ? 'Defeated' : '1 alive', Skull, '#A78BFA'],
-                ['Est. time', `${world.estimatedHours}h`, Clock, '#39E6D2'],
-                ['Rec. level', `Lv ${world.minLevel}+`, Star, '#FFB84D'],
+                ['Bosses', boss?.defeated ? 'Defeated' : '1 alive', Skull, '#C084FC'],
+                ['Est. time', `${world.estimatedHours}h`, Clock, '#3D8BFF'],
+                ['Rec. level', `Lv ${world.minLevel}+`, Star, '#FFC24D'],
               ].map(([label, value, I, color]: any) => (
                 <div key={label} className="rounded-2xl border border-white/10 bg-black/35 px-4 py-3 backdrop-blur">
                   <div className="flex items-center gap-1.5 text-[10px] uppercase tracking-wider text-muted"><I className="h-3 w-3" style={{ color }} /> {label}</div>
@@ -241,9 +241,9 @@ export default function WorldDetailPage() {
               <h3 className="font-display text-lg font-bold">World rewards</h3>
               <div className="mt-4 space-y-3">
                 {[
-                  ['3 lessons', `+${lessons.reduce((s, l) => s + l.xpReward, 0)} XP`, BookOpen, '#B6FF3B'],
-                  ['Boss victory', `+${boss?.xpReward ?? 0} XP`, Skull, '#A78BFA'],
-                  ['World mastery', boss?.badgeKey ? 'Exclusive badge' : 'Completion badge', Shield, '#39E6D2'],
+                  ['3 lessons', `+${lessons.reduce((s, l) => s + l.xpReward, 0)} XP`, BookOpen, '#B44CFF'],
+                  ['Boss victory', `+${boss?.xpReward ?? 0} XP`, Skull, '#C084FC'],
+                  ['World mastery', boss?.badgeKey ? 'Exclusive badge' : 'Completion badge', Shield, '#3D8BFF'],
                 ].map(([label, value, I, color]: any) => (
                   <div key={label} className="flex items-center gap-3 rounded-xl border border-white/[0.06] bg-white/[0.02] p-3">
                     <span className="flex h-9 w-9 items-center justify-center rounded-xl" style={{ background: `${color}18`, color }}><I className="h-4 w-4" /></span>

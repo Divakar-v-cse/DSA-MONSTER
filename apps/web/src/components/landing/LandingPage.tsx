@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import Image from 'next/image';
 import Link from 'next/link';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
@@ -49,9 +50,9 @@ const PLANS = [
 ];
 
 const JOURNEY = [
-  { step: '01', title: 'Awaken', subtitle: 'Learn the language of code', body: 'Start in Code Forest with variables, branching and loops. No jargon walls, no assumptions — just small wins that build real fluency.', accent: '#B6FF3B', points: ['42 bilingual lessons', 'Visual algorithm demos', 'Instant quiz feedback'] },
-  { step: '02', title: 'Train', subtitle: 'Master the core patterns', body: 'Move through arrays, hashing, recursion, trees and graphs. Every world has its own missions, a boss and a skill that unlocks the next region.', accent: '#39E6D2', points: ['14 illustrated worlds', 'Progressive hints', 'Real test-case execution'] },
-  { step: '03', title: 'Battle', subtitle: 'Prove it in the Arena', body: 'Write C, C++, Java, Python or JavaScript in the Monaco editor. Run sample tests, submit against hidden tests, race friends in multiplayer and defeat world bosses.', accent: '#A78BFA', points: ['5 languages', 'Live runtime & memory', 'Team battles'] },
+  { step: '01', title: 'Awaken', subtitle: 'Learn the language of code', body: 'Start in Code Forest with variables, branching and loops. No jargon walls, no assumptions — just small wins that build real fluency.', accent: '#B44CFF', points: ['42 bilingual lessons', 'Visual algorithm demos', 'Instant quiz feedback'] },
+  { step: '02', title: 'Train', subtitle: 'Master the core patterns', body: 'Move through arrays, hashing, recursion, trees and graphs. Every world has its own missions, a boss and a skill that unlocks the next region.', accent: '#3D8BFF', points: ['14 illustrated worlds', 'Progressive hints', 'Real test-case execution'] },
+  { step: '03', title: 'Battle', subtitle: 'Prove it in the Arena', body: 'Write C, C++, Java, Python or JavaScript in the Monaco editor. Run sample tests, submit against hidden tests, race friends in multiplayer and defeat world bosses.', accent: '#C084FC', points: ['5 languages', 'Live runtime & memory', 'Team battles'] },
   { step: '04', title: 'Evolve', subtitle: 'Become interview-ready', body: 'Face The Null in Monster Arena. Practise mock interviews, optimize out loud, review trade-offs and walk into your next technical round with a repeatable process.', accent: '#FF4FD8', points: ['Mock interviews', 'Weak-area insights', 'AI code reviews'] },
 ];
 
@@ -169,20 +170,21 @@ function Hero({ user, stats }: { user: any; stats: PublicStats }) {
         </motion.div>
 
         <motion.div initial={{ opacity: 0, scale: 0.94 }} animate={{ opacity: 1, scale: 1 }} transition={{ duration: 1, delay: 0.15, ease: [0.22, 1, 0.36, 1] }} className="relative mx-auto aspect-square w-full max-w-[640px]">
-          <div className="absolute inset-[8%] rounded-full bg-[radial-gradient(circle,rgba(57,230,210,0.22),rgba(182,255,59,0.08)_45%,transparent_70%)] blur-2xl" />
+          <div className="absolute inset-[8%] rounded-full bg-[radial-gradient(circle,rgba(61,139,255,0.22),rgba(180,76,255,0.08)_45%,transparent_70%)] blur-2xl" />
           <div className="absolute inset-[13%] animate-spin-slow rounded-full border border-dashed border-white/10" />
           <div className="absolute inset-[20%] animate-[spin_36s_linear_infinite_reverse] rounded-full border border-cyan/15" />
           <div className="absolute inset-[28%] rounded-full border border-lime/10" />
-          <div className="absolute left-[6%] top-[20%] h-2.5 w-2.5 rounded-full bg-lime shadow-[0_0_16px_4px_rgba(182,255,59,0.7)]" />
-          <div className="absolute right-[10%] top-[34%] h-2 w-2 rounded-full bg-cyan shadow-[0_0_14px_4px_rgba(57,230,210,0.7)]" />
-          <div className="absolute bottom-[18%] left-[18%] h-1.5 w-1.5 rounded-full bg-purple shadow-[0_0_12px_3px_rgba(167,139,250,0.7)]" />
+          <div className="absolute left-[6%] top-[20%] h-2.5 w-2.5 rounded-full bg-lime shadow-[0_0_16px_4px_rgba(180,76,255,0.7)]" />
+          <div className="absolute right-[10%] top-[34%] h-2 w-2 rounded-full bg-cyan shadow-[0_0_14px_4px_rgba(61,139,255,0.7)]" />
+          <div className="absolute bottom-[18%] left-[18%] h-1.5 w-1.5 rounded-full bg-purple shadow-[0_0_12px_3px_rgba(192,132,252,0.7)]" />
 
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            src="/brand/byte-hero.webp"
-            alt="Byte, the neon lime cyber monster mascot of DSA MONSTER"
-            className="absolute inset-0 h-full w-full scale-[1.04] object-contain drop-shadow-[0_30px_70px_rgba(0,0,0,0.8)]"
-            style={{ WebkitMaskImage: 'radial-gradient(circle at 50% 50%, #000 54%, transparent 74%)', maskImage: 'radial-gradient(circle at 50% 50%, #000 54%, transparent 74%)' }}
+          <Image
+            src="/brand/dsa-monster-logo.webp"
+            alt="DSA MONSTER official logo — Code. Practice. Conquer."
+            fill
+            priority
+            sizes="(max-width: 640px) 92vw, 640px"
+            className="object-contain drop-shadow-[0_30px_70px_rgba(0,0,0,0.85)]"
           />
 
           <motion.div animate={{ y: [0, -10, 0] }} transition={{ duration: 5, repeat: Infinity, ease: 'easeInOut' }} className="glass-strong absolute left-[-2%] top-[16%] hidden w-[190px] rounded-2xl p-3.5 shadow-glow-lime sm:block lg:left-[-6%]">
@@ -202,7 +204,7 @@ function Hero({ user, stats }: { user: any; stats: PublicStats }) {
               <span className="chip-cyan !px-2 !py-0.5 !text-[9px]">+105 XP</span>
             </div>
             <p className="mt-2 font-display text-sm font-bold">Complexity Slayer</p>
-            <div className="mt-2.5 h-1.5 overflow-hidden rounded-full bg-white/10"><div className="h-full w-[68%] rounded-full bg-gradient-to-r from-cyan to-purple shadow-[0_0_12px_rgba(57,230,210,0.6)]" /></div>
+            <div className="mt-2.5 h-1.5 overflow-hidden rounded-full bg-white/10"><div className="h-full w-[68%] rounded-full bg-gradient-to-r from-cyan to-purple shadow-[0_0_12px_rgba(61,139,255,0.6)]" /></div>
             <p className="mt-1.5 text-[10px] text-muted">420 XP to level 9</p>
           </motion.div>
 
@@ -308,7 +310,7 @@ function WorldsSection({ user }: { user: any }) {
 function JourneySection() {
   return (
     <section id="journey" className="relative overflow-hidden py-24 lg:py-32">
-      <div className="absolute inset-0 -z-10 bg-[radial-gradient(ellipse_at_center,rgba(57,230,210,0.06),transparent_65%)]" />
+      <div className="absolute inset-0 -z-10 bg-[radial-gradient(ellipse_at_center,rgba(61,139,255,0.06),transparent_65%)]" />
       <div className="mx-auto max-w-[1320px] px-5 lg:px-8">
         <Reveal className="mx-auto max-w-2xl text-center">
           <div className="eyebrow">The Learning Journey</div>
@@ -437,7 +439,7 @@ function FeaturesSection() {
               <h3 className="mt-5 font-display text-xl font-bold">Race friends. Build teams.</h3>
               <p className="mt-2 text-sm leading-relaxed text-muted">Create a private room, share a code and race to solve the same problem. Team battles split players into A and B with a live scoreboard.</p>
               <div className="mt-5 space-y-2">
-                {[['Ananya', 'A', '100', '#B6FF3B'], ['Rohan', 'A', '100', '#39E6D2'], ['Kavya', 'B', '0', '#A78BFA']].map(([n, t, s, c]) => (
+                {[['Ananya', 'A', '100', '#B44CFF'], ['Rohan', 'A', '100', '#3D8BFF'], ['Kavya', 'B', '0', '#C084FC']].map(([n, t, s, c]) => (
                   <div key={n} className="flex items-center gap-2.5 rounded-xl border border-white/[0.06] bg-white/[0.02] px-3 py-2 text-xs">
                     <span className="flex h-6 w-6 items-center justify-center rounded-lg font-mono text-[10px] font-bold" style={{ background: `${c}22`, color: c }}>{t}</span>
                     <span className="flex-1 font-semibold">{n}</span><span className="font-mono text-muted">{s} pts</span>
@@ -514,9 +516,9 @@ function ShowcaseSection({ stats }: { stats: PublicStats }) {
 
                 <div className="mt-4 grid gap-3 sm:grid-cols-3">
                   {[
-                    ['Current level', `Lv ${featured?.level ?? 13}`, featured?.rankName || 'Monster Ascendant', '#B6FF3B'],
-                    ['Total XP', formatNumber(featured?.xp ?? 7350), '+1,620 this week', '#39E6D2'],
-                    ['Problems solved', '28', '74% acceptance', '#A78BFA'],
+                    ['Current level', `Lv ${featured?.level ?? 13}`, featured?.rankName || 'Monster Ascendant', '#B44CFF'],
+                    ['Total XP', formatNumber(featured?.xp ?? 7350), '+1,620 this week', '#3D8BFF'],
+                    ['Problems solved', '28', '74% acceptance', '#C084FC'],
                   ].map(([label, value, sub, color]) => (
                     <div key={label} className="rounded-2xl border border-white/[0.07] bg-white/[0.025] p-4">
                       <p className="text-[10px] font-semibold uppercase tracking-wider text-muted">{label}</p>
@@ -531,18 +533,18 @@ function ShowcaseSection({ stats }: { stats: PublicStats }) {
                     <div className="flex items-center justify-between"><p className="text-xs font-bold">XP this week</p><span className="text-[10px] text-lime">+1,620 XP</span></div>
                     <svg viewBox="0 0 320 110" className="mt-3 h-[110px] w-full" aria-hidden>
                       <defs>
-                        <linearGradient id="showcase-area" x1="0" y1="0" x2="0" y2="1"><stop stopColor="#B6FF3B" stopOpacity="0.35" /><stop offset="1" stopColor="#B6FF3B" stopOpacity="0" /></linearGradient>
+                        <linearGradient id="showcase-area" x1="0" y1="0" x2="0" y2="1"><stop stopColor="#B44CFF" stopOpacity="0.35" /><stop offset="1" stopColor="#B44CFF" stopOpacity="0" /></linearGradient>
                       </defs>
                       {[20, 45, 70, 95].map((y) => <line key={y} x1="0" y1={y} x2="320" y2={y} stroke="rgba(255,255,255,0.05)" />)}
                       <path d="M0 92 C30 84 42 70 68 74 C96 78 106 52 136 56 C168 60 178 40 208 44 C238 48 250 24 280 28 C298 30 308 16 320 12 L320 110 L0 110Z" fill="url(#showcase-area)" />
-                      <path d="M0 92 C30 84 42 70 68 74 C96 78 106 52 136 56 C168 60 178 40 208 44 C238 48 250 24 280 28 C298 30 308 16 320 12" fill="none" stroke="#B6FF3B" strokeWidth="2.5" strokeLinecap="round" />
-                      {[[68, 74], [136, 56], [208, 44], [280, 28], [320, 12]].map(([x, y]) => <circle key={x} cx={x} cy={y} r="4" fill="#07090D" stroke="#B6FF3B" strokeWidth="2" />)}
+                      <path d="M0 92 C30 84 42 70 68 74 C96 78 106 52 136 56 C168 60 178 40 208 44 C238 48 250 24 280 28 C298 30 308 16 320 12" fill="none" stroke="#B44CFF" strokeWidth="2.5" strokeLinecap="round" />
+                      {[[68, 74], [136, 56], [208, 44], [280, 28], [320, 12]].map(([x, y]) => <circle key={x} cx={x} cy={y} r="4" fill="#07090D" stroke="#B44CFF" strokeWidth="2" />)}
                     </svg>
                     <div className="mt-1 flex justify-between text-[9px] text-muted/70"><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span><span>Sun</span></div>
                   </div>
                   <div className="rounded-2xl border border-white/[0.07] bg-white/[0.02] p-4">
                     <div className="flex items-center justify-between"><p className="text-xs font-bold">Continue learning</p><span className="chip-cyan !px-2 !py-0.5 !text-[9px]">IN PROGRESS</span></div>
-                    <div className="mt-3 overflow-hidden rounded-xl"><WorldArt art="desert" accent="#FF9F43" accent2="#B6FF3B" className="h-[76px] w-full" /></div>
+                    <div className="mt-3 overflow-hidden rounded-xl"><WorldArt art="desert" accent="#FF9F43" accent2="#B44CFF" className="h-[76px] w-full" /></div>
                     <p className="mt-3 text-xs font-bold">Sorting Desert · Lesson 3</p>
                     <p className="mt-0.5 text-[11px] text-muted">Binary Search on Answers</p>
                     <div className="mt-2.5 h-1.5 overflow-hidden rounded-full bg-white/10"><div className="h-full w-[64%] rounded-full bg-gradient-to-r from-amber to-lime" /></div>
@@ -554,7 +556,7 @@ function ShowcaseSection({ stats }: { stats: PublicStats }) {
                   <div className="rounded-2xl border border-white/[0.07] bg-white/[0.02] p-4">
                     <div className="flex items-center justify-between"><p className="text-xs font-bold">Daily missions</p><span className="text-[10px] text-muted">2 of 3 active</span></div>
                     <div className="mt-3 space-y-3">
-                      {[['Solve 2 problems', 1, 2, '#B6FF3B'], ['Complete 1 lesson', 0, 1, '#39E6D2'], ['Earn 150 XP', 120, 150, '#A78BFA']].map(([label, val, max, color]) => (
+                      {[['Solve 2 problems', 1, 2, '#B44CFF'], ['Complete 1 lesson', 0, 1, '#3D8BFF'], ['Earn 150 XP', 120, 150, '#C084FC']].map(([label, val, max, color]) => (
                         <div key={label as string}>
                           <div className="mb-1 flex justify-between text-[11px]"><span className="text-[#C4D0DD]">{label}</span><span className="font-mono text-muted">{val}/{max}</span></div>
                           <div className="h-1.5 overflow-hidden rounded-full bg-white/10"><div className="h-full rounded-full" style={{ width: `${(Number(val) / Number(max)) * 100}%`, background: color as string }} /></div>

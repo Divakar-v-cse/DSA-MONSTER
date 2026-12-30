@@ -202,7 +202,7 @@ export default function TrackRoadmapPage() {
                 <span className="inline-flex items-center gap-1 text-muted"><Flame className="h-3.5 w-3.5 text-amber" /> Daily learning goal</span>
                 <span className="text-amber">{formatNumber(stats.xpToday)} / {stats.dailyGoalXp} XP</span>
               </div>
-              <Progress value={Math.min(100, Math.round((stats.xpToday / stats.dailyGoalXp) * 100))} color="#FFB84D" height={6} />
+              <Progress value={Math.min(100, Math.round((stats.xpToday / stats.dailyGoalXp) * 100))} color="#FFC24D" height={6} />
               <p className="mt-1.5 text-[10px] text-muted">{stats.topicsToday} topic{stats.topicsToday === 1 ? '' : 's'} completed today · {stats.streak} day streak</p>
             </div>
           </div>
@@ -230,7 +230,7 @@ export default function TrackRoadmapPage() {
                 transition={{ delay: 0.04 * mi, duration: 0.35 }}
                 className="card relative overflow-hidden p-5 sm:p-6"
               >
-                <div className="pointer-events-none absolute inset-x-0 top-0 h-28 opacity-70" style={{ background: 'radial-gradient(90% 100% at 10% 0%, rgba(57,230,210,0.08), transparent 70%)' }} />
+                <div className="pointer-events-none absolute inset-x-0 top-0 h-28 opacity-70" style={{ background: 'radial-gradient(90% 100% at 10% 0%, rgba(61,139,255,0.08), transparent 70%)' }} />
                 <div className="relative flex flex-wrap items-center justify-between gap-3">
                   <div className="flex items-center gap-3">
                     <span className="flex h-11 w-11 items-center justify-center rounded-2xl border border-white/10 bg-white/[0.04] text-cyan">
@@ -243,7 +243,7 @@ export default function TrackRoadmapPage() {
                   </div>
                   <div className="flex items-center gap-3">
                     <div className="w-32">
-                      <Progress value={modPct} color={modPct === 100 ? '#B6FF3B' : '#39E6D2'} height={5} />
+                      <Progress value={modPct} color={modPct === 100 ? '#B44CFF' : '#3D8BFF'} height={5} />
                     </div>
                     <span className="font-mono text-[11px] text-muted">{done}/{mod.topics.length}</span>
                   </div>
@@ -263,7 +263,7 @@ export default function TrackRoadmapPage() {
                         {!last && (
                           <span
                             className={cn('absolute left-[21px] top-11 h-[calc(100%-2.25rem)] w-[2px] rounded-full')}
-                            style={{ background: completed ? 'linear-gradient(180deg, #B6FF3B88, #39E6D244)' : 'rgba(255,255,255,0.07)' }}
+                            style={{ background: completed ? 'linear-gradient(180deg, #B44CFF88, #3D8BFF44)' : 'rgba(255,255,255,0.07)' }}
                           />
                         )}
 
@@ -274,7 +274,7 @@ export default function TrackRoadmapPage() {
                             aria-label={locked ? `Locked topic: ${t.title}` : `Open topic: ${t.title}`}
                             className={cn(
                               'flex h-11 w-11 items-center justify-center rounded-2xl border text-sm font-bold transition',
-                              completed && 'border-lime/50 bg-lime/15 text-lime shadow-[0_0_22px_rgba(182,255,59,0.18)]',
+                              completed && 'border-lime/50 bg-lime/15 text-lime shadow-[0_0_22px_rgba(180,76,255,0.18)]',
                               current && 'border-transparent text-[#07090D]',
                               locked && 'cursor-not-allowed border-white/[0.08] bg-white/[0.03] text-muted/70',
                             )}

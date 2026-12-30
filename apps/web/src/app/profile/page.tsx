@@ -166,9 +166,9 @@ export default function ProfilePage() {
       <div className="space-y-5">
         {/* Hero */}
         <div className="relative overflow-hidden rounded-3xl border border-white/[0.08] bg-gradient-to-br from-[#131B25] via-[#0D131A] to-[#090D14] p-6 shadow-card sm:p-8">
-          <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_75%_20%,rgba(57,230,210,0.12),transparent_55%)]" />
+          <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_75%_20%,rgba(61,139,255,0.12),transparent_55%)]" />
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/brand/byte-hero.webp" alt="" className="pointer-events-none absolute -right-10 -top-6 hidden h-[125%] max-w-none object-contain opacity-25 mix-blend-screen lg:block" style={{ WebkitMaskImage: 'radial-gradient(circle at 55% 45%, #000 40%, transparent 70%)', maskImage: 'radial-gradient(circle at 55% 45%, #000 40%, transparent 70%)' }} />
+          <img src="/brand/dsa-monster-logo-512.webp" alt="" className="pointer-events-none absolute -right-8 -top-4 hidden h-[118%] max-w-none object-contain opacity-25 lg:block" />
           <div className="relative flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
             <div className="flex flex-col gap-5 sm:flex-row sm:items-center">
               <div className="relative w-fit">
@@ -213,8 +213,8 @@ export default function ProfilePage() {
           <div className="space-y-5">
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-6">
               {[
-                ['Problems solved', stats.problemsSolved, '#B6FF3B'], ['Lessons done', stats.lessonsCompleted, '#39E6D2'], ['Bosses defeated', stats.bossesDefeated, '#A78BFA'],
-                ['Achievements', `${unlockedCount}/${achievements.length}`, '#FFB84D'], ['Acceptance', `${stats.acceptanceRate}%`, '#B6FF3B'], ['Weekly XP', formatNumber(stats.weeklyXp), '#39E6D2'],
+                ['Problems solved', stats.problemsSolved, '#B44CFF'], ['Lessons done', stats.lessonsCompleted, '#3D8BFF'], ['Bosses defeated', stats.bossesDefeated, '#C084FC'],
+                ['Achievements', `${unlockedCount}/${achievements.length}`, '#FFC24D'], ['Acceptance', `${stats.acceptanceRate}%`, '#B44CFF'], ['Weekly XP', formatNumber(stats.weeklyXp), '#3D8BFF'],
               ].map(([label, value, color]) => (
                 <div key={label as string} className="card p-4"><p className="text-[10px] font-semibold uppercase tracking-wider text-muted">{label}</p><p className="mt-1.5 font-display text-2xl font-bold" style={{ color: color as string }}>{value}</p></div>
               ))}
@@ -234,7 +234,7 @@ export default function ProfilePage() {
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center justify-between gap-2"><p className="text-[13px] font-bold">{a.title}</p><span className="shrink-0 text-[10px] font-bold text-lime">+{a.xpReward} XP</span></div>
                       <p className="mt-0.5 text-[11.5px] leading-relaxed text-muted">{a.description}</p>
-                      <p className="mt-1.5 text-[9.5px] font-bold uppercase tracking-wider" style={{ color: a.unlocked ? '#B6FF3B' : '#66717f' }}>{a.unlocked ? `Unlocked ${a.unlockedAt ? new Date(a.unlockedAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' }) : ''}` : `${a.tier} badge`}</p>
+                      <p className="mt-1.5 text-[9.5px] font-bold uppercase tracking-wider" style={{ color: a.unlocked ? '#B44CFF' : '#66717f' }}>{a.unlocked ? `Unlocked ${a.unlockedAt ? new Date(a.unlockedAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' }) : ''}` : `${a.tier} badge`}</p>
                     </div>
                   </div>
                 ))}
@@ -256,7 +256,7 @@ export default function ProfilePage() {
                   {store.items.filter((i: any) => i.slot === slot).map((item: any) => (
                     <div key={item.key} className={cn('card flex flex-col p-4', item.equipped && 'border-lime/35 bg-lime/[0.05]')}>
                       <div className="flex items-start justify-between">
-                        <span className="flex h-11 w-11 items-center justify-center rounded-2xl border border-white/10 bg-white/[0.04]" style={{ color: slot === 'title' ? '#EDF5F7' : (item.colors?.body || item.colors?.color || '#B6FF3B') }}><Icon name={item.icon} className="h-5 w-5" /></span>
+                        <span className="flex h-11 w-11 items-center justify-center rounded-2xl border border-white/10 bg-white/[0.04]" style={{ color: slot === 'title' ? '#EDF5F7' : (item.colors?.body || item.colors?.color || '#B44CFF') }}><Icon name={item.icon} className="h-5 w-5" /></span>
                         <span className={cn('rounded-full border px-2 py-0.5 text-[8.5px] font-bold uppercase tracking-wider', RARITY_STYLES[item.rarity] || '')}>{item.rarity}</span>
                       </div>
                       <p className="mt-3 font-display text-[15px] font-bold" style={slot === 'title' ? { color: item.colors?.text || '#EDF5F7' } : undefined}>{item.name}</p>

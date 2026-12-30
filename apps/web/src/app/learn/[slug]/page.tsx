@@ -419,7 +419,7 @@ export default function LessonPage() {
                 <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-muted">Lesson progress</p>
                 <span className={cn('text-[10px] font-bold', completed ? 'text-lime' : 'text-cyan')}>{completed ? '100%' : 'In progress'}</span>
               </div>
-              <Progress value={completed ? 100 : 35} color={completed ? '#B6FF3B' : '#39E6D2'} height={7} className="mt-2.5" />
+              <Progress value={completed ? 100 : 35} color={completed ? '#B44CFF' : '#3D8BFF'} height={7} className="mt-2.5" />
               <p className="mt-2 text-[11px] leading-relaxed text-muted">{completed ? 'Completed — review any section or replay the quiz.' : 'Finish the quiz below to complete this lesson and earn XP.'}</p>
             </div>
 

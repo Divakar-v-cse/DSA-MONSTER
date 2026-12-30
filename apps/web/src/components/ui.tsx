@@ -4,7 +4,7 @@ import { useEffect, type ReactNode } from 'react';
 import { AlertTriangle, Loader2, RefreshCw, X } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
-export function Progress({ value, className, barClassName, color = '#B6FF3B', height = 8 }: { value: number; className?: string; barClassName?: string; color?: string; height?: number }) {
+export function Progress({ value, className, barClassName, color = '#B44CFF', height = 8 }: { value: number; className?: string; barClassName?: string; color?: string; height?: number }) {
   const v = Math.max(0, Math.min(100, Number.isFinite(value) ? value : 0));
   return (
     <div className={cn('w-full overflow-hidden rounded-full bg-white/[0.07]', className)} style={{ height }} role="progressbar" aria-valuenow={v} aria-valuemin={0} aria-valuemax={100}>
@@ -26,7 +26,7 @@ export function PageLoader({ label = 'Loading your world…' }: { label?: string
       <div className="relative flex h-16 w-16 items-center justify-center">
         <span className="absolute inset-0 rounded-full border-2 border-lime/20" />
         <span className="absolute inset-0 animate-spin rounded-full border-2 border-transparent border-t-lime" />
-        <span className="h-2.5 w-2.5 rounded-full bg-lime shadow-[0_0_18px_rgba(182,255,59,0.9)]" />
+        <span className="h-2.5 w-2.5 rounded-full bg-lime shadow-[0_0_18px_rgba(180,76,255,0.9)]" />
       </div>
       <p className="text-sm text-muted">{label}</p>
     </div>

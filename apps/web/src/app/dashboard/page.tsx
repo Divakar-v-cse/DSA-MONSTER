@@ -35,17 +35,17 @@ function ActivityChart({ data }: { data: { date: string; xp: number }[] }) {
       <svg viewBox={`0 0 ${W} ${H}`} className="h-[132px] w-full" preserveAspectRatio="none" role="img" aria-label="XP earned over the last 14 days">
         <defs>
           <linearGradient id="xp-area" x1="0" y1="0" x2="0" y2="1">
-            <stop stopColor="#B6FF3B" stopOpacity="0.3" />
-            <stop offset="1" stopColor="#B6FF3B" stopOpacity="0" />
+            <stop stopColor="#B44CFF" stopOpacity="0.3" />
+            <stop offset="1" stopColor="#B44CFF" stopOpacity="0" />
           </linearGradient>
         </defs>
         {[0.25, 0.5, 0.75].map((f) => (
           <line key={f} x1="0" x2={W} y1={top + f * (H - top - bottom)} y2={top + f * (H - top - bottom)} stroke="rgba(255,255,255,0.05)" strokeDasharray="3 5" />
         ))}
         <path d={area} fill="url(#xp-area)" />
-        <path d={line} fill="none" stroke="#B6FF3B" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
+        <path d={line} fill="none" stroke="#B44CFF" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
         {points.map((p, i) => (
-          (i % 2 === 0 || p.xp > 0) && <circle key={p.date} cx={p.x} cy={p.y} r={p.xp > 0 ? 3 : 2} fill="#07090D" stroke={p.xp > 0 ? '#B6FF3B' : '#334155'} strokeWidth="1.6" vectorEffect="non-scaling-stroke" />
+          (i % 2 === 0 || p.xp > 0) && <circle key={p.date} cx={p.x} cy={p.y} r={p.xp > 0 ? 3 : 2} fill="#07090D" stroke={p.xp > 0 ? '#B44CFF' : '#334155'} strokeWidth="1.6" vectorEffect="non-scaling-stroke" />
         ))}
         {points.map((p, i) => (i % 3 === 0 || i === points.length - 1) && (
           <text key={`t-${p.date}`} x={p.x} y={H - 6} textAnchor="middle" fill="#66717f" fontSize="9" fontFamily="Manrope, sans-serif">{new Date(p.date + 'T00:00:00Z').toLocaleDateString('en-US', { day: 'numeric', month: 'short', timeZone: 'UTC' })}</text>
@@ -166,7 +166,7 @@ export default function DashboardPage() {
           <div className="relative overflow-hidden rounded-3xl border border-white/[0.08] bg-gradient-to-br from-[#121A24] via-[#0D131C] to-[#0A0E15] p-5 shadow-card sm:p-6 xl:col-span-5">
             <div className="pointer-events-none absolute -right-16 -top-10 h-64 w-64 rounded-full bg-lime/10 blur-3xl" />
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src="/brand/byte-avatar.webp" alt="" className="pointer-events-none absolute -bottom-16 -right-8 h-64 w-64 rounded-full object-cover opacity-20 mix-blend-screen" style={{ WebkitMaskImage: 'radial-gradient(circle, #000 45%, transparent 72%)', maskImage: 'radial-gradient(circle, #000 45%, transparent 72%)' }} />
+            <img src="/brand/dsa-monster-logo-256.webp" alt="" className="pointer-events-none absolute -bottom-20 -right-10 h-56 w-56 object-contain opacity-[0.12]" />
             <div className="relative flex items-start gap-4">
               <div className="relative">
                 <Avatar config={user.avatarConfig} size={84} glow />
@@ -210,10 +210,10 @@ export default function DashboardPage() {
 
           <div className="grid grid-cols-2 gap-4 xl:col-span-7 xl:grid-cols-2">
             {[
-              { label: 'Problems solved', value: stats.problemsSolved, total: stats.totalProblems, sub: `${stats.acceptanceRate}% acceptance rate`, icon: Code2, color: '#B6FF3B' },
-              { label: 'Lessons completed', value: stats.lessonsCompleted, total: stats.totalLessons, sub: `${Math.round((stats.lessonsCompleted / Math.max(1, stats.totalLessons)) * 100)}% of the curriculum`, icon: BookOpen, color: '#39E6D2' },
-              { label: 'Bosses defeated', value: stats.bossesDefeated, total: stats.totalBosses, sub: stats.bossesDefeated >= 4 ? 'Sorting Desert cleared' : 'Next: keep clearing worlds', icon: Skull, color: '#A78BFA' },
-              { label: 'Global rank', value: `#${stats.rank}`, total: null, sub: `of ${stats.totalStudents} monsters`, icon: Trophy, color: '#FFB84D' },
+              { label: 'Problems solved', value: stats.problemsSolved, total: stats.totalProblems, sub: `${stats.acceptanceRate}% acceptance rate`, icon: Code2, color: '#B44CFF' },
+              { label: 'Lessons completed', value: stats.lessonsCompleted, total: stats.totalLessons, sub: `${Math.round((stats.lessonsCompleted / Math.max(1, stats.totalLessons)) * 100)}% of the curriculum`, icon: BookOpen, color: '#3D8BFF' },
+              { label: 'Bosses defeated', value: stats.bossesDefeated, total: stats.totalBosses, sub: stats.bossesDefeated >= 4 ? 'Sorting Desert cleared' : 'Next: keep clearing worlds', icon: Skull, color: '#C084FC' },
+              { label: 'Global rank', value: `#${stats.rank}`, total: null, sub: `of ${stats.totalStudents} monsters`, icon: Trophy, color: '#FFC24D' },
             ].map((s) => (
               <div key={s.label} className="card card-hover relative overflow-hidden p-4 sm:p-5">
                 <div className="absolute -right-8 -top-8 h-28 w-28 rounded-full blur-2xl" style={{ background: `${s.color}1f` }} />
@@ -240,7 +240,7 @@ export default function DashboardPage() {
             {/* Continue learning */}
             {data.continueLesson ? (
               <div className="relative overflow-hidden rounded-3xl border border-white/[0.08] shadow-card">
-                <WorldArt art={continueWorld?.art || 'desert'} accent={continueWorld?.accent || '#FF9F43'} accent2={continueWorld?.accent2 || '#B6FF3B'} className="absolute inset-0 h-full w-full" />
+                <WorldArt art={continueWorld?.art || 'desert'} accent={continueWorld?.accent || '#FF9F43'} accent2={continueWorld?.accent2 || '#B44CFF'} className="absolute inset-0 h-full w-full" />
                 <div className="absolute inset-0 bg-gradient-to-r from-[#070A10] via-[#070A10]/88 to-[#070A10]/30" />
                 <div className="relative flex flex-col justify-between gap-5 p-6 sm:flex-row sm:items-center sm:p-7">
                   <div className="max-w-lg">
@@ -299,7 +299,7 @@ export default function DashboardPage() {
                       </div>
                       <p className="mt-0.5 text-[11px] text-muted">{q.description}</p>
                       <div className="mt-2.5 flex items-center gap-2.5">
-                        <Progress value={q.percent} color="#A78BFA" height={5} className="flex-1" />
+                        <Progress value={q.percent} color="#C084FC" height={5} className="flex-1" />
                         <span className="font-mono text-[10px] text-muted">{Math.min(q.progress, q.targetCount)}/{q.targetCount}</span>
                       </div>
                       {q.completed && !q.claimed && <button onClick={() => claim(q, 'quest')} disabled={claiming === q.id} className="btn-ghost btn-sm mt-2.5 w-full !border-purple/30 !text-purple">{claiming === q.id ? 'Claiming…' : 'Claim quest reward'}</button>}
@@ -407,7 +407,7 @@ export default function DashboardPage() {
                 <div className="space-y-2.5">
                   {data.recentActivity.slice(0, 4).map((a) => (
                     <Link key={a.id} href={`/arena/${a.problem.slug}`} className="flex items-center gap-3 rounded-xl px-2 py-1.5 transition hover:bg-white/[0.03]">
-                      <span className={cn('h-2 w-2 shrink-0 rounded-full', a.status === 'ACCEPTED' ? 'bg-lime shadow-[0_0_8px_rgba(182,255,59,0.8)]' : 'bg-danger')} />
+                      <span className={cn('h-2 w-2 shrink-0 rounded-full', a.status === 'ACCEPTED' ? 'bg-lime shadow-[0_0_8px_rgba(180,76,255,0.8)]' : 'bg-danger')} />
                       <div className="min-w-0 flex-1">
                         <p className="truncate text-[12.5px] font-semibold">{a.problem.title}</p>
                         <p className="text-[10px] text-muted">{a.language} · {timeAgo(a.createdAt)}</p>

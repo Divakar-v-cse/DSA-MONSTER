@@ -2,7 +2,7 @@ import { cn } from '@/lib/utils';
 
 const BOX = 'flex items-center justify-center rounded-xl border font-mono text-xs font-bold transition';
 
-function ArrayBoxes({ values, highlight = [], pointers, accent = '#B6FF3B', accent2 = '#39E6D2' }: { values: (string | number)[]; highlight?: number[]; pointers?: Record<string, number>; accent?: string; accent2?: string }) {
+function ArrayBoxes({ values, highlight = [], pointers, accent = '#B44CFF', accent2 = '#3D8BFF' }: { values: (string | number)[]; highlight?: number[]; pointers?: Record<string, number>; accent?: string; accent2?: string }) {
   return (
     <div className="flex flex-col items-center">
       <div className="flex flex-wrap justify-center gap-1.5">
@@ -22,7 +22,7 @@ function ArrayBoxes({ values, highlight = [], pointers, accent = '#B6FF3B', acce
   );
 }
 
-export function LessonVisual({ type, accent = '#B6FF3B', accent2 = '#39E6D2', labels }: { type: string; accent?: string; accent2?: string; labels?: string[] }) {
+export function LessonVisual({ type, accent = '#B44CFF', accent2 = '#3D8BFF', labels }: { type: string; accent?: string; accent2?: string; labels?: string[] }) {
   const title = labels?.[0] || 'Visual model';
   let body: React.ReactNode;
 
@@ -74,14 +74,14 @@ export function LessonVisual({ type, accent = '#B6FF3B', accent2 = '#39E6D2', la
           <line x1="40" y1="20" x2="40" y2="160" stroke="rgba(255,255,255,0.18)" />
           <text x="398" y="176" textAnchor="end" fill="#66717f" fontSize="9">input size n →</text>
           <text x="14" y="28" fill="#66717f" fontSize="9">work</text>
-          <path d="M42 150 H400" stroke="#B6FF3B" strokeWidth="2" strokeDasharray="4 4" fill="none" />
-          <path d="M42 145 C130 120 250 95 400 66" stroke="#39E6D2" strokeWidth="2.2" fill="none" />
-          <path d="M42 156 C120 154 200 138 400 70" stroke="#A78BFA" strokeWidth="2.2" fill="none" />
-          <path d="M42 158 C100 150 160 120 400 24" stroke="#FFB84D" strokeWidth="2.4" fill="none" />
-          <text x="300" y="60" fill="#39E6D2" fontSize="10" fontWeight="700">O(log n)</text>
-          <text x="230" y="136" fill="#A78BFA" fontSize="10" fontWeight="700">O(n)</text>
-          <text x="318" y="38" fill="#FFB84D" fontSize="10" fontWeight="700">O(n²)</text>
-          <text x="260" y="150" fill="#B6FF3B" fontSize="10" fontWeight="700">O(1)</text>
+          <path d="M42 150 H400" stroke="#B44CFF" strokeWidth="2" strokeDasharray="4 4" fill="none" />
+          <path d="M42 145 C130 120 250 95 400 66" stroke="#3D8BFF" strokeWidth="2.2" fill="none" />
+          <path d="M42 156 C120 154 200 138 400 70" stroke="#C084FC" strokeWidth="2.2" fill="none" />
+          <path d="M42 158 C100 150 160 120 400 24" stroke="#FFC24D" strokeWidth="2.4" fill="none" />
+          <text x="300" y="60" fill="#3D8BFF" fontSize="10" fontWeight="700">O(log n)</text>
+          <text x="230" y="136" fill="#C084FC" fontSize="10" fontWeight="700">O(n)</text>
+          <text x="318" y="38" fill="#FFC24D" fontSize="10" fontWeight="700">O(n²)</text>
+          <text x="260" y="150" fill="#B44CFF" fontSize="10" fontWeight="700">O(1)</text>
         </svg>
       );
       break;
@@ -131,7 +131,7 @@ export function LessonVisual({ type, accent = '#B6FF3B', accent2 = '#39E6D2', la
     case 'recursion':
       body = (
         <div className="flex flex-col items-center gap-2 font-mono text-[11px]">
-          {[['factorial(3)', '3 × factorial(2)', accent], ['factorial(2)', '2 × factorial(1)', accent2], ['factorial(1)', 'base case → 1', '#A78BFA']].map(([call, expr, color]: any, i) => (
+          {[['factorial(3)', '3 × factorial(2)', accent], ['factorial(2)', '2 × factorial(1)', accent2], ['factorial(1)', 'base case → 1', '#C084FC']].map(([call, expr, color]: any, i) => (
             <div key={call} className="flex w-full max-w-[330px] items-center justify-between rounded-xl border px-3.5 py-2.5" style={{ marginLeft: i * 18, borderColor: `${color}35`, background: `${color}0d` }}>
               <span style={{ color }}>{call}</span><span className="text-muted">{expr}</span>
             </div>

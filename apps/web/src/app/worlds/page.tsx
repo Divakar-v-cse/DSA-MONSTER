@@ -72,10 +72,10 @@ export default function WorldsPage() {
             <WorldMap worlds={data.worlds} activeSlug={selected} onSelect={setSelected} />
             <div className="mt-4 grid grid-cols-2 gap-2.5 sm:grid-cols-4">
               {[
-                ['Open worlds', `${open}/14`, '#B6FF3B'],
-                ['Worlds cleared', `${cleared}/14`, '#39E6D2'],
-                ['Bosses defeated', `${bosses}/14`, '#A78BFA'],
-                ['Next unlock', data.worlds.find((w) => w.status === 'LOCKED') ? `Lv ${data.worlds.find((w) => w.status === 'LOCKED')!.minLevel}` : 'All open', '#FFB84D'],
+                ['Open worlds', `${open}/14`, '#B44CFF'],
+                ['Worlds cleared', `${cleared}/14`, '#3D8BFF'],
+                ['Bosses defeated', `${bosses}/14`, '#C084FC'],
+                ['Next unlock', data.worlds.find((w) => w.status === 'LOCKED') ? `Lv ${data.worlds.find((w) => w.status === 'LOCKED')!.minLevel}` : 'All open', '#FFC24D'],
               ].map(([label, value, color]) => (
                 <div key={label} className="rounded-xl border border-white/[0.06] bg-white/[0.02] px-3 py-2.5">
                   <p className="text-[10px] uppercase tracking-wider text-muted">{label}</p>

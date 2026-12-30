@@ -9,9 +9,9 @@ const SKIN_FILTERS: Record<string, string> = {
 };
 
 const AURA_COLORS: Record<string, string> = {
-  spark: '#39E6D2',
-  emerald: '#B6FF3B',
-  plasma: '#A78BFA',
+  spark: '#3D8BFF',
+  emerald: '#B44CFF',
+  plasma: '#C084FC',
   aurora: '#22D3EE',
 };
 
@@ -30,7 +30,7 @@ export function Avatar({
 }) {
   const skin = config?.skin || 'lime';
   const aura = config?.aura || 'spark';
-  const auraColor = AURA_COLORS[aura] || '#39E6D2';
+  const auraColor = AURA_COLORS[aura] || '#3D8BFF';
   return (
     <span
       className={cn('relative inline-flex shrink-0 items-center justify-center rounded-2xl', className)}
@@ -51,8 +51,8 @@ export function Avatar({
       <span className="relative block overflow-hidden rounded-[12px]" style={{ width: size - 6, height: size - 6 }}>
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
-          src="/brand/byte-avatar.webp"
-          alt="Byte the monster"
+          src="/brand/dsa-monster-logo-256.webp"
+          alt="DSA MONSTER avatar"
           className="h-full w-full scale-[1.08] object-cover"
           style={{ filter: SKIN_FILTERS[skin] || 'none' }}
           draggable={false}

@@ -45,7 +45,7 @@ function parseValue(raw: string): Tile {
 export function StepVisual({
   visual,
   lang,
-  accent = '#B6FF3B',
+  accent = '#B44CFF',
   onReachedEnd,
 }: {
   visual: TopicVisual;
@@ -220,7 +220,7 @@ export function StepVisual({
               className="h-full rounded-full"
               animate={{ width: `${((index + 1) / steps.length) * 100}%` }}
               transition={{ type: 'spring', stiffness: 180, damping: 24 }}
-              style={{ background: `linear-gradient(90deg, ${accent}, #39E6D2)` }}
+              style={{ background: `linear-gradient(90deg, ${accent}, #3D8BFF)` }}
             />
           </div>
           <span className="shrink-0 font-mono text-[11px] text-muted">STEP {index + 1}/{steps.length}</span>

@@ -5,9 +5,9 @@
 :root {
   --bg: #07090d;
   --card: #10151d;
-  --lime: #b6ff3b;
-  --cyan: #39e6d2;
-  --purple: #a78bfa;
+  --lime: #b44cff;
+  --cyan: #3d8bff;
+  --purple: #c084fc;
   --frost: #edf5f7;
   --line: rgba(255, 255, 255, 0.075);
 }
@@ -25,9 +25,9 @@ html {
 body {
   @apply bg-bg text-frost font-sans antialiased;
   background-image:
-    radial-gradient(1100px 620px at 78% -8%, rgba(57, 230, 210, 0.09), transparent 62%),
-    radial-gradient(900px 600px at 4% 18%, rgba(167, 139, 250, 0.08), transparent 60%),
-    radial-gradient(800px 500px at 50% 110%, rgba(182, 255, 59, 0.05), transparent 60%);
+    radial-gradient(1100px 620px at 78% -8%, rgba(61,139,255, 0.09), transparent 62%),
+    radial-gradient(900px 600px at 4% 18%, rgba(192,132,252, 0.08), transparent 60%),
+    radial-gradient(800px 500px at 50% 110%, rgba(180,76,255, 0.05), transparent 60%);
   background-attachment: fixed;
   min-height: 100vh;
   overflow-x: hidden;
@@ -39,12 +39,12 @@ h1, h2, h3, h4, h5, h6, .font-display {
 }
 
 ::selection {
-  background: rgba(182, 255, 59, 0.3);
+  background: rgba(180,76,255, 0.3);
   color: #fff;
 }
 
 :focus-visible {
-  outline: 2px solid #39e6d2;
+  outline: 2px solid #3d8bff;
   outline-offset: 3px;
   border-radius: 6px;
 }
@@ -95,19 +95,19 @@ h1, h2, h3, h4, h5, h6, .font-display {
     @apply transition-all duration-300;
   }
   .card-hover:hover {
-    border-color: rgba(182, 255, 59, 0.28);
+    border-color: rgba(180,76,255, 0.28);
     transform: translateY(-3px);
-    box-shadow: 0 28px 70px -30px rgba(0, 0, 0, 0.9), 0 0 0 1px rgba(182, 255, 59, 0.08), 0 0 45px -12px rgba(182, 255, 59, 0.22);
+    box-shadow: 0 28px 70px -30px rgba(0, 0, 0, 0.9), 0 0 0 1px rgba(180,76,255, 0.08), 0 0 45px -12px rgba(180,76,255, 0.22);
   }
 
   .btn {
     @apply inline-flex items-center justify-center gap-2 rounded-xl px-5 py-3 text-sm font-bold transition-all duration-200 disabled:cursor-not-allowed disabled:opacity-45 select-none whitespace-nowrap;
   }
   .btn-primary {
-    @apply btn bg-lime text-[#07090D] hover:bg-[#c8ff66] active:scale-[0.98] shadow-[0_0_30px_rgba(182,255,59,0.25)] hover:shadow-[0_0_44px_rgba(182,255,59,0.4)];
+    @apply btn bg-lime text-[#07090D] hover:bg-[#c8ff66] active:scale-[0.98] shadow-[0_0_30px_rgba(180,76,255,0.25)] hover:shadow-[0_0_44px_rgba(180,76,255,0.4)];
   }
   .btn-cyan {
-    @apply btn bg-cyan text-[#04110F] hover:bg-[#63f1e1] active:scale-[0.98] shadow-[0_0_30px_rgba(57,230,210,0.22)];
+    @apply btn bg-cyan text-[#04110F] hover:bg-[#63f1e1] active:scale-[0.98] shadow-[0_0_30px_rgba(61,139,255,0.22)];
   }
   .btn-ghost {
     @apply btn border border-white/10 bg-white/[0.04] text-frost hover:bg-white/[0.08] hover:border-white/20 active:scale-[0.98];
@@ -160,19 +160,19 @@ h1, h2, h3, h4, h5, h6, .font-display {
   }
 
   .text-grad {
-    background: linear-gradient(100deg, #edf5f7 0%, #b6ff3b 38%, #39e6d2 72%, #a78bfa 100%);
+    background: linear-gradient(100deg, #edf5f7 0%, #b44cff 38%, #3d8bff 72%, #c084fc 100%);
     -webkit-background-clip: text;
     background-clip: text;
     color: transparent;
   }
   .text-grad-lime {
-    background: linear-gradient(100deg, #b6ff3b, #39e6d2);
+    background: linear-gradient(100deg, #b44cff, #3d8bff);
     -webkit-background-clip: text;
     background-clip: text;
     color: transparent;
   }
   .text-grad-purple {
-    background: linear-gradient(100deg, #a78bfa, #39e6d2);
+    background: linear-gradient(100deg, #c084fc, #3d8bff);
     -webkit-background-clip: text;
     background-clip: text;
     color: transparent;
@@ -205,8 +205,8 @@ h1, h2, h3, h4, h5, h6, .font-display {
     bottom: 22%;
     width: 3px;
     border-radius: 99px;
-    background: #b6ff3b;
-    box-shadow: 0 0 14px rgba(182, 255, 59, 0.8);
+    background: #b44cff;
+    box-shadow: 0 0 14px rgba(180,76,255, 0.8);
   }
 
   .prose-dsa p {
@@ -222,7 +222,7 @@ h1, h2, h3, h4, h5, h6, .font-display {
     @apply mb-3 list-disc space-y-1 pl-5 text-[#C6D2DF];
   }
   .prose-dsa li::marker {
-    color: #b6ff3b;
+    color: #b44cff;
   }
 }
 
@@ -250,10 +250,10 @@ h1, h2, h3, h4, h5, h6, .font-display {
     mask-image: linear-gradient(to right, transparent, #000 8%, #000 92%, transparent);
   }
   .glow-text-lime {
-    text-shadow: 0 0 24px rgba(182, 255, 59, 0.55);
+    text-shadow: 0 0 24px rgba(180,76,255, 0.55);
   }
   .glow-text-cyan {
-    text-shadow: 0 0 24px rgba(57, 230, 210, 0.5);
+    text-shadow: 0 0 24px rgba(61,139,255, 0.5);
   }
   .noise::after {
     content: '';

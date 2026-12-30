@@ -23,13 +23,13 @@ export function ConceptStage({
   const concept = topic.content.concept;
   const side = uiLang === 'kn' ? concept.kn : concept.en;
   const kn = uiLang === 'kn';
-  const accent = '#39E6D2';
+  const accent = '#3D8BFF';
 
   const blocks = [
-    { icon: BookOpen, title: kn ? 'ಇದು ಏನು?' : 'What is this topic?', text: side.what, color: '#39E6D2' },
-    { icon: Target, title: kn ? 'ಇದು ಏಕೆ ಬೇಕು?' : 'Why do we need it?', text: side.why, color: '#B6FF3B' },
-    { icon: Globe2, title: kn ? 'ನಿಜ ಜೀವನದಲ್ಲಿ ಎಲ್ಲಿ ಬಳಕೆ?' : 'Where is it used in real life?', text: side.real, color: '#A78BFA' },
-    { icon: Workflow, title: kn ? 'ಇದು ಹೇಗೆ ಕೆಲಸ ಮಾಡುತ್ತದೆ?' : 'How does it work?', text: side.how, color: '#FFB84D' },
+    { icon: BookOpen, title: kn ? 'ಇದು ಏನು?' : 'What is this topic?', text: side.what, color: '#3D8BFF' },
+    { icon: Target, title: kn ? 'ಇದು ಏಕೆ ಬೇಕು?' : 'Why do we need it?', text: side.why, color: '#B44CFF' },
+    { icon: Globe2, title: kn ? 'ನಿಜ ಜೀವನದಲ್ಲಿ ಎಲ್ಲಿ ಬಳಕೆ?' : 'Where is it used in real life?', text: side.real, color: '#C084FC' },
+    { icon: Workflow, title: kn ? 'ಇದು ಹೇಗೆ ಕೆಲಸ ಮಾಡುತ್ತದೆ?' : 'How does it work?', text: side.how, color: '#FFC24D' },
   ];
 
   return (

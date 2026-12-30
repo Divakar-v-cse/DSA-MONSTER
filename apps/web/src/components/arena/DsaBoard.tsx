@@ -229,7 +229,7 @@ export function DsaBoard({ visual }: { visual: Visual }) {
             const b = pos.get(v);
             if (!a || !b) return null;
             const bothVisited = visual.visited.includes(u) && visual.visited.includes(v);
-            return <line key={i} x1={a.x} y1={a.y} x2={b.x} y2={b.y} stroke={bothVisited ? '#B6FF3B' : '#3A4654'} strokeWidth={bothVisited ? 2 : 1.2} strokeOpacity={bothVisited ? 0.75 : 0.8} />;
+            return <line key={i} x1={a.x} y1={a.y} x2={b.x} y2={b.y} stroke={bothVisited ? '#B44CFF' : '#3A4654'} strokeWidth={bothVisited ? 2 : 1.2} strokeOpacity={bothVisited ? 0.75 : 0.8} />;
           })}
           {visual.nodes.map((n) => {
             const p = pos.get(n)!;
@@ -237,7 +237,7 @@ export function DsaBoard({ visual }: { visual: Visual }) {
             const current = visual.current === n;
             return (
               <g key={n}>
-                <circle cx={p.x} cy={p.y} r={15} fill={current ? '#B6FF3B' : visited ? 'rgba(182,255,59,0.18)' : '#111923'} stroke={current ? '#B6FF3B' : visited ? '#8FD62B' : '#3A4654'} strokeWidth={1.6} />
+                <circle cx={p.x} cy={p.y} r={15} fill={current ? '#B44CFF' : visited ? 'rgba(180,76,255,0.18)' : '#111923'} stroke={current ? '#B44CFF' : visited ? '#8FD62B' : '#3A4654'} strokeWidth={1.6} />
                 <text x={p.x} y={p.y + 4} textAnchor="middle" fontSize={12} fontFamily="monospace" fill={current ? '#07090D' : visited ? '#D7FFA0' : '#C9D4E0'}>{n}</text>
               </g>
             );

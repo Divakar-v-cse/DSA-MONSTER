@@ -24,7 +24,7 @@ function useCountUp(target: number, duration = 1100) {
   return value;
 }
 
-const COLORS = ['#B6FF3B', '#39E6D2', '#A78BFA', '#FFB84D', '#EDF5F7'];
+const COLORS = ['#B44CFF', '#3D8BFF', '#C084FC', '#FFC24D', '#EDF5F7'];
 
 export function RewardOverlay({
   payload,
@@ -89,9 +89,9 @@ export function RewardOverlay({
           initial={{ opacity: 0, scale: 0.92, y: 24 }}
           animate={{ opacity: 1, scale: 1, y: 0 }}
           transition={{ type: 'spring', stiffness: 210, damping: 22 }}
-          className="relative w-full max-w-2xl overflow-hidden rounded-3xl border border-lime/25 bg-gradient-to-b from-[#101B15] via-[#0B1117] to-[#070A0F] p-6 text-center shadow-[0_0_90px_rgba(182,255,59,0.16)] sm:p-8"
+          className="relative w-full max-w-2xl overflow-hidden rounded-3xl border border-lime/25 bg-gradient-to-b from-[#101B15] via-[#0B1117] to-[#070A0F] p-6 text-center shadow-[0_0_90px_rgba(180,76,255,0.16)] sm:p-8"
         >
-          <div className="pointer-events-none absolute inset-x-0 top-0 h-56" style={{ background: 'radial-gradient(70% 100% at 50% 0%, rgba(182,255,59,0.18), transparent 70%)' }} />
+          <div className="pointer-events-none absolute inset-x-0 top-0 h-56" style={{ background: 'radial-gradient(70% 100% at 50% 0%, rgba(180,76,255,0.18), transparent 70%)' }} />
           <button type="button" onClick={onClose} className="absolute right-4 top-4 z-10 flex h-9 w-9 items-center justify-center rounded-xl border border-white/10 bg-white/[0.03] text-muted transition hover:text-frost" aria-label="Close reward screen">
             <X className="h-4 w-4" />
           </button>
@@ -105,7 +105,7 @@ export function RewardOverlay({
               <span className="absolute inset-1 animate-spin rounded-full border border-dashed border-lime/30 [animation-duration:14s]" />
               <span className="absolute inset-3 rounded-full bg-gradient-to-br from-lime/25 via-cyan/10 to-transparent blur-md" />
               <motion.div initial={{ scale: 0.4, rotate: -18 }} animate={{ scale: 1, rotate: 0 }} transition={{ delay: 0.15, type: 'spring', stiffness: 200, damping: 12 }}>
-                <MonsterMark size={84} className="animate-float drop-shadow-[0_0_26px_rgba(182,255,59,0.55)]" />
+                <MonsterMark size={84} className="animate-float drop-shadow-[0_0_26px_rgba(180,76,255,0.55)]" />
               </motion.div>
               <motion.span initial={{ opacity: 0, scale: 0 }} animate={{ opacity: 1, scale: 1 }} transition={{ delay: 0.5, type: 'spring', stiffness: 300 }} className="absolute -right-1 top-1 flex h-8 w-8 items-center justify-center rounded-full border border-lime/50 bg-[#0B1410] text-lime">
                 <Star className="h-4 w-4" />
@@ -134,13 +134,13 @@ export function RewardOverlay({
               <motion.div initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.45 }} className="rounded-2xl border border-cyan/25 bg-cyan/[0.07] p-4">
                 <div className="flex items-center justify-center gap-1.5 text-[10px] font-bold uppercase tracking-[0.16em] text-cyan"><Route className="h-3.5 w-3.5" /> Course progress</div>
                 <p className="mt-1 font-display text-3xl font-extrabold text-cyan">{pct}%</p>
-                <div className="mt-2"><Progress value={reward.percent} color="#39E6D2" height={5} /></div>
+                <div className="mt-2"><Progress value={reward.percent} color="#3D8BFF" height={5} /></div>
               </motion.div>
             </div>
 
             {/* Badge */}
             <motion.div initial={{ opacity: 0, scale: 0.92 }} animate={{ opacity: 1, scale: 1 }} transition={{ delay: 0.55, type: 'spring', stiffness: 220, damping: 18 }} className="mt-4 flex flex-col items-center gap-3 rounded-2xl border border-amber/25 bg-gradient-to-r from-amber/[0.10] via-amber/[0.04] to-transparent p-4 text-left sm:flex-row">
-              <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl border border-amber/40 bg-gradient-to-br from-amber/30 to-amber/5 text-amber shadow-[0_0_28px_rgba(255,184,77,0.2)]">
+              <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl border border-amber/40 bg-gradient-to-br from-amber/30 to-amber/5 text-amber shadow-[0_0_28px_rgba(255,194,77,0.2)]">
                 <Medal className="h-7 w-7" />
               </span>
               <div className="min-w-0 flex-1 text-center sm:text-left">

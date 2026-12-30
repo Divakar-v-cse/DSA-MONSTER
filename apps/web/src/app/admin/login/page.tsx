@@ -3,14 +3,15 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { AlertTriangle, ArrowRight, Eye, EyeOff, Fingerprint, KeyRound, Loader2, ShieldCheck, Terminal } from 'lucide-react';
+import { AlertTriangle, ArrowRight, Eye, EyeOff, Fingerprint, KeyRound, Loader2, Terminal } from 'lucide-react';
 import { AdminApiError, adminGet, adminPost } from '@/lib/adminApi';
+import { MonsterMark } from '@/components/Logo';
 
 type Status = { setupRequired: boolean; setupEnabled: boolean; ownerExists: boolean } | null;
 
 const Frame = ({ children }: { children: React.ReactNode }) => (
   <main className="relative flex min-h-screen items-center justify-center overflow-hidden bg-[#04070B] px-4 py-10 text-frost">
-    <div className="pointer-events-none absolute inset-0 opacity-[0.16]" style={{ backgroundImage: 'linear-gradient(rgba(57,230,210,0.5) 1px, transparent 1px), linear-gradient(90deg, rgba(57,230,210,0.5) 1px, transparent 1px)', backgroundSize: '44px 44px', maskImage: 'radial-gradient(ellipse at center, black 20%, transparent 75%)', WebkitMaskImage: 'radial-gradient(ellipse at center, black 30%, transparent 75%)' }} />
+    <div className="pointer-events-none absolute inset-0 opacity-[0.16]" style={{ backgroundImage: 'linear-gradient(rgba(61,139,255,0.5) 1px, transparent 1px), linear-gradient(90deg, rgba(61,139,255,0.5) 1px, transparent 1px)', backgroundSize: '44px 44px', maskImage: 'radial-gradient(ellipse at center, black 20%, transparent 75%)', WebkitMaskImage: 'radial-gradient(ellipse at center, black 30%, transparent 75%)' }} />
     <div className="pointer-events-none absolute -left-40 top-10 h-[420px] w-[420px] rounded-full bg-cyan/20 blur-[130px]" />
     <div className="pointer-events-none absolute -right-40 bottom-0 h-[420px] w-[420px] rounded-full bg-lime/15 blur-[130px]" />
     <div className="relative z-10 w-full max-w-[460px]">{children}</div>
@@ -20,9 +21,7 @@ const Frame = ({ children }: { children: React.ReactNode }) => (
 const Brand = () => (
   <div className="mb-7 flex items-center justify-between">
     <div className="flex items-center gap-3">
-      <div className="relative flex h-11 w-11 items-center justify-center rounded-xl border border-lime/40 bg-lime/10 shadow-[0_0_30px_rgba(182,255,59,0.25)]">
-        <ShieldCheck className="h-6 w-6 text-lime" />
-      </div>
+      <MonsterMark size={48} priority />
       <div>
         <p className="font-display text-[19px] font-bold leading-none tracking-tight">DSA MONSTER</p>
         <p className="mt-1 font-mono text-[10px] uppercase tracking-[0.28em] text-cyan/80">admin portal · restricted</p>
@@ -96,7 +95,7 @@ export default function AdminLoginPage() {
     }
   };
 
-  const inputCls = 'w-full rounded-xl border border-white/10 bg-white/[0.03] px-4 py-3 text-sm text-frost placeholder:text-muted/50 outline-none transition focus:border-lime/50 focus:bg-lime/[0.04] focus:shadow-[0_0_0_3px_rgba(182,255,59,0.08)]';
+  const inputCls = 'w-full rounded-xl border border-white/10 bg-white/[0.03] px-4 py-3 text-sm text-frost placeholder:text-muted/50 outline-none transition focus:border-lime/50 focus:bg-lime/[0.04] focus:shadow-[0_0_0_3px_rgba(180,76,255,0.08)]';
   const btnCls = 'group flex w-full items-center justify-center gap-2 rounded-xl bg-lime px-4 py-3 font-semibold text-[#08110a] transition hover:bg-[#c8ff5a] disabled:cursor-not-allowed disabled:opacity-60';
 
   return (

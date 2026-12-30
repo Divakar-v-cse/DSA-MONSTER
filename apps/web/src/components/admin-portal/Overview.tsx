@@ -53,7 +53,7 @@ export function Overview() {
             {data.courseCompletion.map((c: any) => (
               <div key={c.key} className="flex items-center gap-3">
                 <span className="w-24 shrink-0 text-[12px] capitalize text-frost/80">{c.name}</span>
-                <div className="h-2.5 flex-1 overflow-hidden rounded-full bg-white/[0.05]"><div className="h-full rounded-full" style={{ width: `${Math.min(100, c.rate)}%`, background: c.color || '#39E6D2' }} /></div>
+                <div className="h-2.5 flex-1 overflow-hidden rounded-full bg-white/[0.05]"><div className="h-full rounded-full" style={{ width: `${Math.min(100, c.rate)}%`, background: c.color || '#3D8BFF' }} /></div>
                 <span className="w-24 text-right font-mono text-[11px] text-muted">{c.completions}/{c.publishedTopics} · {c.rate}%</span>
               </div>
             ))}

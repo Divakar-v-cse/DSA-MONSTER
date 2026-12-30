@@ -1,3 +1,4 @@
+import Image from 'next/image';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { ArrowLeft, Check, Flame, ShieldCheck, Sparkles, Swords } from 'lucide-react';
@@ -11,7 +12,7 @@ export function AuthShell({ children, mode }: { children: ReactNode; mode: 'logi
       <div className="relative mx-auto grid min-h-screen max-w-[1440px] lg:grid-cols-[0.95fr_1.05fr]">
         {/* Visual side */}
         <div className="relative hidden overflow-hidden border-r border-white/[0.06] lg:flex lg:flex-col lg:justify-between lg:p-10 xl:p-14">
-          <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_45%,rgba(57,230,210,0.14),transparent_62%)]" />
+          <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_45%,rgba(61,139,255,0.14),transparent_62%)]" />
           <div className="relative z-10">
             <Logo />
           </div>
@@ -20,12 +21,13 @@ export function AuthShell({ children, mode }: { children: ReactNode; mode: 'logi
             <div className="relative aspect-square w-full">
               <div className="absolute inset-[12%] rounded-full border border-dashed border-white/10 animate-spin-slow" />
               <div className="absolute inset-[20%] rounded-full border border-lime/10" />
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src="/brand/byte-hero.webp"
-                alt="Byte the DSA MONSTER mascot"
-                className="absolute inset-0 h-full w-full scale-[1.02] object-contain drop-shadow-[0_30px_60px_rgba(0,0,0,0.8)]"
-                style={{ WebkitMaskImage: 'radial-gradient(circle at 50% 50%, #000 55%, transparent 74%)', maskImage: 'radial-gradient(circle at 50% 50%, #000 55%, transparent 74%)' }}
+              <Image
+                src="/brand/dsa-monster-logo.webp"
+                alt="DSA MONSTER official logo"
+                fill
+                priority
+                sizes="(max-width: 1024px) 0px, 520px"
+                className="object-contain drop-shadow-[0_30px_60px_rgba(0,0,0,0.8)]"
               />
               <div className="glass-strong absolute left-0 top-[18%] flex items-center gap-2.5 rounded-2xl px-3.5 py-2.5 shadow-glow-lime">
                 <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-lime/15 text-lime"><Swords className="h-4 w-4" /></span>

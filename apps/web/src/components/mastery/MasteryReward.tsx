@@ -10,7 +10,7 @@ import type { TopicReward } from '@/lib/mastery';
 const PARTICLES = Array.from({ length: 18 }, (_, i) => ({
   left: `${6 + ((i * 37) % 88)}%`,
   delay: (i % 6) * 0.09,
-  color: ['#B6FF3B', '#5CE1E6', '#FFD43B', '#C084FC'][i % 4],
+  color: ['#B44CFF', '#5CE1E6', '#FFD43B', '#C084FC'][i % 4],
   size: 5 + (i % 4) * 2,
 }));
 
@@ -43,7 +43,7 @@ export function MasteryReward({ reward, onClose, onNext, onExam }: { reward: Top
               ))}
             </div>
 
-            <div className="relative overflow-hidden rounded-3xl border border-lime/25 bg-gradient-to-b from-[#141C12] via-[#0C1114] to-[#080B10] p-6 shadow-[0_30px_120px_-20px_rgba(182,255,59,0.35)] sm:p-8">
+            <div className="relative overflow-hidden rounded-3xl border border-lime/25 bg-gradient-to-b from-[#141C12] via-[#0C1114] to-[#080B10] p-6 shadow-[0_30px_120px_-20px_rgba(180,76,255,0.35)] sm:p-8">
               <div className="pointer-events-none absolute -top-24 left-1/2 h-64 w-64 -translate-x-1/2 rounded-full bg-lime/20 blur-3xl" />
               <button type="button" onClick={onClose} className="absolute right-4 top-4 rounded-lg p-1.5 text-muted transition hover:bg-white/5 hover:text-frost" aria-label="Close reward"><X className="h-5 w-5" /></button>
 
