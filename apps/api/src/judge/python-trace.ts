@@ -47,7 +47,7 @@ def simple(v, depth=0):
         return v
     if isinstance(v, str):
         return v if len(v) <= 160 else v[:157] + '...'
-    if depth > 2:
+    if depth > 6:
         return '<' + type(v).__name__ + '>'
     if isinstance(v, (list, tuple)):
         return [simple(x, depth + 1) for x in list(v)[:40]]

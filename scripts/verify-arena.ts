@@ -31,7 +31,7 @@ async function main() {
     if (cases.length < 4) failures.push(`${tag}: needs at least 4 test cases (has ${cases.length})`);
     if (!Array.isArray(p.hints) || p.hints.length < 3) failures.push(`${tag}: needs at least 3 progressive hints`);
     if (!['BEGINNER', 'EASY', 'MEDIUM', 'HARD', 'EXPERT'].includes(p.difficulty)) failures.push(`${tag}: invalid difficulty`);
-    const meta = ARENA_META[p.slug];
+    const meta = ARENA_META[p.slug] ?? (p.visualizer ? { visualizer: p.visualizer, complexity: p.complexity, explanation: p.explanation } : undefined);
     if (!meta) failures.push(`${tag}: missing arena metadata (visualizer hint)`);
     if (!(p.complexity || meta?.complexity)) failures.push(`${tag}: missing complexity discussion`);
     if (!(p.explanation || meta?.explanation)) failures.push(`${tag}: missing learning explanation`);

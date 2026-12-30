@@ -1,5 +1,6 @@
 'use client';
 
+import * as React from 'react';
 import { ArrowRight, Boxes, CircleDot, GitBranch, Layers, ListTree, Network, Table2 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import type { Pointer, Visual } from '@/lib/visualize';
@@ -244,6 +245,7 @@ export function DsaBoard({ visual }: { visual: Visual }) {
         </svg>
         <div className="mt-2 flex flex-wrap gap-1.5 text-[11px]">
           {visual.queue.length > 0 && <span className="rounded-md border border-amber/40 bg-amber/10 px-1.5 py-0.5 font-mono text-amber">queue: [{visual.queue.join(', ')}]</span>}
+          {(visual.stack?.length ?? 0) > 0 && <span className="rounded-md border border-amber/40 bg-amber/10 px-1.5 py-0.5 font-mono text-amber">stack: [{visual.stack!.join(', ')}]</span>}
           {visual.order.length > 0 && <span className="rounded-md border border-cyan/40 bg-cyan/10 px-1.5 py-0.5 font-mono text-cyan">order: {visual.order.join(' → ')}</span>}
           <span className="rounded-md border border-white/10 px-1.5 py-0.5 font-mono text-muted">visited: {visual.visited.length ? visual.visited.join(', ') : '—'}</span>
         </div>
@@ -272,6 +274,81 @@ export function DsaBoard({ visual }: { visual: Visual }) {
           </div>
         </div>
         <p className="mt-2 text-[10.5px] text-muted">{visual.oneD ? 'Highlighted cell = the state currently being computed.' : 'Highlighted row/cell = the state currently being computed; · means not computed yet.'}</p>
+      </div>
+    );
+  }
+
+  if (visual.kind === 'prefix') {
+    const pref = visual.prefix.map((v) => (v === null || v === undefined ? '·' : v));
+    return (
+      <div className="rounded-xl border border-white/[0.07] bg-white/[0.02] p-3">
+        <Header icon={Layers} label="Prefix sums" meta={`${visual.label} has ${visual.prefix.length} cells`} />
+        <p className="mb-1 font-mono text-[10.5px] text-muted">{visual.sourceName} (input)</p>
+        <Cells items={visual.source} />
+        <p className="mb-1 mt-3 font-mono text-[10.5px] text-cyan">{visual.label} (cumulative)</p>
+        <Cells items={pref} highlight={visual.index !== null ? [visual.index] : []} />
+        <p className="mt-2 text-[10.5px] text-muted">{visual.label}[k] holds the sum of the first k elements of {visual.sourceName}; the highlighted cell is the one the code is writing or has just written.</p>
+      </div>
+    );
+  }
+
+  if (visual.kind === 'grid') {
+    const cols = Math.max(...visual.cells.map((r) => r.length));
+    return (
+      <div className="rounded-xl border border-white/[0.07] bg-white/[0.02] p-3">
+        <Header icon={Table2} label="Grid" meta={`${visual.cells.length} × ${cols}${visual.count !== null && visual.count !== undefined ? ` · count ${visual.count}` : ''}`} />
+        <div className="inline-grid gap-1" style={{ gridTemplateColumns: `repeat(${cols}, minmax(30px, 1fr))` }}>
+          {visual.cells.map((row, r) =>
+            Array.from({ length: cols }, (_, c) => {
+              const v = row[c];
+              const active = visual.row === r && visual.col === c;
+              const land = v === 1 || v === '1' || v === true;
+              return (
+                <div key={`${r}-${c}`} className={cn('flex h-8 min-w-[30px] items-center justify-center rounded-md border font-mono text-[11.5px]', active ? 'border-cyan bg-cyan/25 text-frost' : land ? 'border-lime/50 bg-lime/15 text-lime' : 'border-white/10 bg-white/[0.02] text-muted/70')}>
+                  {v === undefined || v === null ? '·' : String(v)}
+                </div>
+              );
+            }),
+          )}
+        </div>
+        <p className="mt-2 text-[10.5px] text-muted">Every cell shows its live value; the cyan cell is the position the code is working on right now. Filled cells are non-zero (land / marked).</p>
+      </div>
+    );
+  }
+
+  if (visual.kind === 'bst') {
+    const nodes = visual.nodes;
+    const rows: number[][] = [];
+    let levelStart = 0;
+    let width = 1;
+    while (levelStart < nodes.length && rows.length < 6) {
+      rows.push(Array.from({ length: width }, (_, i) => levelStart + i).filter((i) => i < nodes.length));
+      levelStart += width;
+      width *= 2;
+    }
+    return (
+      <div className="rounded-xl border border-white/[0.07] bg-white/[0.02] p-3">
+        <Header icon={ListTree} label="Binary search tree" meta={`${nodes.filter((n) => n !== null).length} nodes · root ${String(nodes[0] ?? '—')}`} />
+        <div className="space-y-1.5">
+          {rows.map((row, r) => (
+            <div key={r} className="flex justify-center gap-2">
+              {row.map((idx) => {
+                const v = nodes[idx];
+                const isActive = visual.active === idx;
+                const inOrder = v !== null && visual.order.some((x) => String(x) === String(v));
+                const onPath = v !== null && visual.path.some((x) => String(x) === String(v));
+                return (
+                  <div key={idx} className={cn('flex h-9 min-w-[36px] items-center justify-center rounded-full border px-2 font-mono text-[12px]', isActive ? 'border-lime bg-lime/20 text-lime' : onPath ? 'border-amber/60 bg-amber/15 text-amber' : inOrder ? 'border-cyan/50 bg-cyan/10 text-cyan' : v === null ? 'border-dashed border-white/10 text-muted/50' : 'border-white/12 bg-white/[0.04] text-frost/85')}>
+                    {v === null ? '∅' : String(v)}
+                  </div>
+                );
+              })}
+            </div>
+          ))}
+        </div>
+        {visual.path.length > 0 && <p className="mt-2 font-mono text-[11px] text-amber">path: {visual.path.map((x) => String(x)).join(' → ')}</p>}
+        {visual.order.length > 0 && <p className="mt-1 font-mono text-[11px] text-cyan">order: {visual.order.map((x) => String(x)).join(' → ')}</p>}
+        <p className="mt-1 text-[10px] text-muted">Shape is rebuilt from the live left/right links at this step: after an insertion, deletion or rotation the tree below changes immediately.</p>
       </div>
     );
   }

@@ -55,6 +55,12 @@ async function main() {
       detailOk = withKind.some((x: any) => x.v.nodes.length >= 2 && x.v.pointers.length >= 1 && x.v.nodes.every((n: any, i: number) => (n.next === null) === (i === x.v.nodes.length - 1)));
     } else if (expected === 'backtrack') {
       detailOk = withKind.some((x: any) => x.v.stack.length >= 2);
+    } else if (expected === 'prefix') {
+      detailOk = withKind.some((x: any) => x.v.prefix.length >= 2 && x.v.source.length >= 1 && x.v.index !== null);
+    } else if (expected === 'grid') {
+      detailOk = withKind.some((x: any) => x.v.cells.length >= 1 && x.v.cells[0].length >= 1);
+    } else if (expected === 'bst') {
+      detailOk = withKind.some((x: any) => x.v.nodes.length >= 2 && x.v.nodes.some((n: any) => n !== null));
     } else if (expected === 'array' || expected === 'string') {
       detailOk = withKind.some((x: any) => (x.v.items?.length > 0) || (x.v.text?.length > 0));
     }

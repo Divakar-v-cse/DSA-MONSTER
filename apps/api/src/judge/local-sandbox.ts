@@ -6,6 +6,7 @@ import path from 'node:path';
 
 import { PYTHON_TRACE_RUNNER, type TraceRun } from './python-trace';
 import { JS_TRACE_RUNNER } from './js-trace';
+import { traceJavaScriptInspector } from './js-inspector-trace';
 
 export type LanguageKey = 'python' | 'javascript' | 'cpp' | 'c' | 'java';
 
@@ -342,6 +343,22 @@ export class LocalSandboxProvider {
       return { available: true, status: error ? 'RUNTIME_ERROR' : 'OK', stdout, stderr, steps: Array.isArray(parsed.steps) ? parsed.steps : [], truncated: !!parsed.truncated, runtimeMs: run.runtimeMs, error };
     } finally {
       try { rmSync(tmp, { recursive: true, force: true }); } catch {}
+    }
+  }
+
+  /**
+   * JavaScript tracing — OUT-OF-PROCESS: a separate Node child runs the program with --inspect-brk on an
+   * ephemeral loopback port and the API talks to it as a WebSocket debugger client (see js-inspector-trace.ts).
+   */
+  async traceJavaScriptOutOfProcess(source: string, stdin: string, opts: { timeLimitMs: number }): Promise<TraceRun> {
+    const policyError = checkPolicy(source, 'javascript');
+    if (policyError) return { available: false, reason: 'policy', message: policyError, status: 'COMPILE_ERROR' };
+    const tmp = path.join(tmpdir(), 'dsa-jsenv-' + randomUUID());
+    mkdirSync(tmp, { recursive: true });
+    try {
+      return await traceJavaScriptInspector(source, stdin, { timeLimitMs: Math.max(1000, opts.timeLimitMs), env: this.baseEnv(tmp, false) });
+    } finally {
+      try { rmSync(tmp, { recursive: true, force: true }); } catch { /* ignore */ }
     }
   }
 

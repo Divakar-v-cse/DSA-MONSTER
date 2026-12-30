@@ -72,7 +72,7 @@ async function main() {
   console.log('— Problem Solving Arena catalog, locks and problem view —');
   const cat = await call('GET', '/arena/catalog', me);
   const lv1 = cat.body.levels[0];
-  check('catalog opens Level 1 (Beginner) with its problems and keeps higher levels locked', cat.body.eligible === true && lv1.unlocked === true && lv1.total === 5 && cat.body.levels.slice(1).every((l: any) => l.unlocked === false), cat.body.levels.map((l: any) => `${l.level}:${l.unlocked}`));
+  check('catalog opens Level 1 (Beginner) with its problems and keeps higher levels locked', cat.body.eligible === true && lv1.unlocked === true && lv1.total === 15 && cat.body.levels.slice(1).every((l: any) => l.unlocked === false), cat.body.levels.map((l: any) => `${l.level}:${l.unlocked}`));
   check('catalog recommends the first unsolved beginner problem and lists external references', cat.body.recommended?.slug === 'arena-max-in-array' && cat.body.references?.length === 4 && cat.body.references.every((r: any) => /^https:\/\//.test(r.url)));
   const prob = await call('GET', '/arena/problems/arena-max-in-array', me);
   check('problem view sends statement, tags, samples, hints and 5-language starters — never hidden tests', prob.status === 200 && prob.body.statement?.includes('largest number') && prob.body.tags?.includes('arrays') && prob.body.sampleTests?.length === 1 && prob.body.testsCount === 4 && Object.keys(prob.body.starterCode || {}).sort().join(',') === 'c,cpp,java,javascript,python' && prob.body.tests === undefined);
@@ -99,7 +99,19 @@ async function main() {
 
   const wrong = await call('POST', '/arena/problems/arena-max-in-array/run', me, { language: 'python', sourceCode: 'print(0)' });
   check('wrong answer: run reports WRONG_ANSWER with actual vs expected (no fake success)', wrong.body.status === 'WRONG_ANSWER' && wrong.body.results[0].expected === '9' && wrong.body.results[0].actual.trim() === '0', wrong.body?.status);
-  check('non-Python languages get an honest "visualization unavailable" instead of a fake trace', (await call('POST', '/arena/problems/arena-max-in-array/run', me, { language: 'javascript', sourceCode: "const d=require('fs').readFileSync(0,'utf8').trim().split(/\\s+/).map(Number);const n=d[0];const a=d.slice(1,1+n);console.log(Math.max(...a));" })).body.trace?.available === false);
+  const jsSrc = [
+    "const d = require('fs').readFileSync(0, 'utf8').trim().split(/\\s+/).map(Number);",
+    'const n = d[0];',
+    'const a = d.slice(1, 1 + n);',
+    'let best = a[0];',
+    'for (let i = 1; i < n; i++) {',
+    '  if (a[i] > best) best = a[i];',
+    '}',
+    'console.log(best);',
+  ].join('\n');
+  const jsRun = await call('POST', '/arena/problems/arena-max-in-array/run', me, { language: 'javascript', sourceCode: jsSrc });
+  check('JavaScript gets a real out-of-process trace from the V8 inspector (locals of the executed program)', jsRun.body.trace?.available === true && jsRun.body.trace?.steps?.length > 5 && jsRun.body.trace?.steps?.some((s: any) => s.locals && typeof s.locals.best === 'number' && s.locals.best === 9), { n: jsRun.body.trace?.steps?.length, reason: jsRun.body.trace?.reason });
+  check('languages without a verified tracer (C++) get an honest "visualization unavailable" instead of a fake trace', (await call('POST', '/arena/problems/arena-max-in-array/run', me, { language: 'cpp', sourceCode: '#include <iostream>\nint main(){int n;std::cin>>n;long long b=0,x;for(int i=0;i<n;i++){std::cin>>x;if(i==0||x>b)b=x;}std::cout<<b;return 0;}' })).body.trace?.available === false);
 
   console.log('— Submission, hidden tests, XP and progression —');
   const sub = await call('POST', '/arena/problems/arena-max-in-array/submit', me, { language: 'python', sourceCode: sol });

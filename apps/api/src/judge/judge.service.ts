@@ -267,13 +267,14 @@ export class JudgeService {
 
   /** Real execution trace for the live visualizer. Only the local Python sandbox can trace; other languages get an honest unavailable answer. */
   async trace(language: LanguageKey, source: string, stdin: string, timeLimitMs = 3000): Promise<TraceRun> {
-    if (language !== 'python') {
-      return { available: false, reason: 'unsupported_language', message: 'Live step-by-step visualization is currently verified for Python only. The actual run result is shown for this language without an execution trace.' };
+    if (language !== 'python' && language !== 'javascript') {
+      return { available: false, reason: 'unsupported_language', message: 'Live step-by-step visualization is verified for Python 3 and JavaScript only. The actual run result is shown for this language without an execution trace.' };
     }
     if (this.config.get<string>('JUDGE0_URL')) {
       return { available: false, reason: 'judge0', message: 'Execution tracing needs the local sandbox. Unset JUDGE0_URL to use the live visualizer.' };
     }
     try {
+      if (language === 'javascript') return await this.local.traceJavaScriptOutOfProcess(source, stdin, { timeLimitMs });
       return await this.local.tracePython(source, stdin, { timeLimitMs });
     } catch {
       return { available: false, reason: 'error', message: 'A reliable execution trace could not be produced for this run.' };

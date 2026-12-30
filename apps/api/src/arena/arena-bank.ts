@@ -7,6 +7,10 @@
  */
 import { ARENA_PROBLEMS_B2 } from './arena-bank-2';
 import { ARENA_PROBLEMS_B3 } from './arena-bank-3';
+import { ARENA_PROBLEMS_B4 } from './arena-bank-4';
+import { ARENA_PROBLEMS_B5 } from './arena-bank-5';
+import { ARENA_PROBLEMS_B6 } from './arena-bank-6';
+import { ARENA_PROBLEMS_B7 } from './arena-bank-7';
 
 export type ArenaProblemSpec = {
   slug: string;
@@ -197,4 +201,4 @@ const ARENA_BASE: ArenaProblemSpec[] = [
   },
 ];
 
-export const ARENA_PROBLEMS: ArenaProblemSpec[] = [...ARENA_BASE, ...ARENA_PROBLEMS_B2, ...ARENA_PROBLEMS_B3];
+export const ARENA_PROBLEMS: ArenaProblemSpec[] = [...ARENA_BASE, ...ARENA_PROBLEMS_B2, ...ARENA_PROBLEMS_B3, ...ARENA_PROBLEMS_B4, ...ARENA_PROBLEMS_B5, ...ARENA_PROBLEMS_B6, ...ARENA_PROBLEMS_B7];
