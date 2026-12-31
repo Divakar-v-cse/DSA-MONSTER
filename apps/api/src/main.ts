@@ -3,6 +3,7 @@ import { NestFactory } from '@nestjs/core';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { ConfigService } from '@nestjs/config';
 import cookieParser from 'cookie-parser';
+import helmet from 'helmet';
 import { AppModule } from './app.module';
 
 async function bootstrap() {
@@ -13,6 +14,9 @@ async function bootstrap() {
 
   app.setGlobalPrefix('api/v1');
   app.use(cookieParser());
+  // Standard security headers (nosniff, no frameguard, HSTS, referrer policy...). This is a JSON API, so CSP is disabled.
+  app.use(helmet({ contentSecurityPolicy: false, crossOriginResourcePolicy: { policy: 'cross-origin' } }));
+  app.disable('x-powered-by');
   app.enableCors({
     origin: (config.get<string>('WEB_ORIGIN') || 'http://localhost:3000').split(',').map((o) => o.trim()),
     credentials: true,

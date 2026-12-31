@@ -265,6 +265,11 @@ export class JudgeService {
     };
   }
 
+  /** Which language toolchains the local sandbox can actually execute right now (used by /health). */
+  sandboxAvailability(): Record<string, boolean> {
+    return this.local.availability();
+  }
+
   /** Real execution trace for the live visualizer. Only the local Python sandbox can trace; other languages get an honest unavailable answer. */
   async trace(language: LanguageKey, source: string, stdin: string, timeLimitMs = 3000): Promise<TraceRun> {
     if (language !== 'python' && language !== 'javascript') {

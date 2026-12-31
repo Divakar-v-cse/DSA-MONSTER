@@ -1,6 +1,7 @@
 import { Controller, Get } from '@nestjs/common';
 import { PrismaService } from './prisma/prisma.service';
 import { RedisService } from './redis/redis.service';
+import { JudgeService } from './judge/judge.service';
 import { Public } from './common/decorators';
 
 @Controller()
@@ -8,6 +9,7 @@ export class HealthController {
   constructor(
     private readonly prisma: PrismaService,
     private readonly redis: RedisService,
+    private readonly judge: JudgeService,
   ) {}
 
   @Public()
@@ -26,6 +28,9 @@ export class HealthController {
       version: '1.0.0',
       database,
       cache: this.redis.status(),
+      judge: { sandbox: this.judge.sandboxAvailability() },
+      uptimeSec: Math.round(process.uptime()),
+      memoryMb: Math.round(process.memoryUsage().rss / 1024 / 1024),
       time: new Date().toISOString(),
     };
   }
