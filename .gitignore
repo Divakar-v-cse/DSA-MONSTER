@@ -42,3 +42,8 @@ apps/api/tmp/
 *.sqlite
 *.db-journal
 .DS_Store
+
+# ---- database backups (contain personal data — never commit) ----
+backups/
+*.dump
+*.dump.json

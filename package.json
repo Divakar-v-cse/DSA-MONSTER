@@ -22,7 +22,12 @@
     "infra:up": "docker compose up -d db cache",
     "infra:down": "docker compose down",
     "vercel-build": "npm run build -w apps/web",
-    "prisma:generate": "npm run prisma:generate -w apps/api"
+    "prisma:generate": "npm run prisma:generate -w apps/api",
+    "db:validate": "tsx scripts/db-validate.ts",
+    "db:migrate": "tsx scripts/db-migrate.ts",
+    "db:backup": "tsx scripts/db-backup.ts",
+    "db:restore": "tsx scripts/db-restore.ts",
+    "db:ops-test": "tsx scripts/e2e-db-ops.ts"
   },
   "devDependencies": {
     "concurrently": "^9.2.1",

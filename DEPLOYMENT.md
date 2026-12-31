@@ -83,16 +83,21 @@ Or on a plain Node 22 host without Docker (install `python3`, `gcc`, `g++`, `ope
 | `JUDGE0_URL`, `JUDGE0_API_KEY` | optional | If set, code runs on a Judge0 cluster instead of the local sandbox. Leave empty to use the bundled judge inside the container. |
 | `DSA_PYTHON_BIN` | optional | Override the python binary used by the local sandbox. |
 
-### Database setup (first deploy)
+### Database setup (first deploy — Prisma migrations)
+
+The repository carries a Prisma migration history in `apps/api/prisma/migrations`; the first migration
+(`20261231000000_baseline`) describes the complete schema.
 
 ```bash
-# from the repository root, with DATABASE_URL pointing at production
+# from the repository root, DATABASE_URL pointing at the production database
 npm run prisma:generate
-npm run db:push          # creates/updates all tables (no migration folder is used in this repo)
-npm run db:seed          # seeds languages, lessons, arena problems and demo accounts — FIRST deploy only, it resets data
+npm run db:migrate        # pre-backup → prisma migrate deploy → drift check (never drops or resets data)
+npm run db:seed           # ONLY on a brand-new empty database: languages, lessons, arena problems, demo accounts
 ```
 
-After the owner exists, never run `db:seed` again on production (`db:push` is safe, it does not delete data).
+- **Existing database created earlier with `db push`**: register the baseline once without touching data —
+  `cd apps/api && npx prisma migrate resolve --applied 20261231000000_baseline` — then `npm run db:migrate`.
+- Never run `prisma migrate reset`, `prisma db push` or `db:seed` against production afterwards. Full workflow in section 5.
 
 ## 3. Local verification (same steps Vercel runs)
 
@@ -109,3 +114,80 @@ npm run build                            # api (prisma generate + nest build) + 
 - Multiplayer (Socket.IO) needs a WebSocket-capable host (the API host); the Vercel site only serves the UI.
 - `apps/mobile` is not deployed to Vercel; it is an Expo app.
 - Long judge jobs are bounded by the API host's request timeout (Render free tier ~100 s is enough for the 3–10 s test limits).
+
+
+## 5. Database migrations, backups & restore
+
+Scripts live in `scripts/` (`db-utils.ts`, `db-validate.ts`, `db-migrate.ts`, `db-backup.ts`, `db-restore.ts`, `e2e-db-ops.ts`).
+They read `DATABASE_URL` from the environment or `apps/api/.env`, use local `pg_dump`/`pg_restore`/`psql` when present and otherwise
+run them inside the `dsa-postgres` Docker container (`DSA_PG_CONTAINER` to override).
+
+### 5.1 Migrations
+
+| Purpose | Command |
+|---|---|
+| Validate schema, migration status, drift and a fresh replay on a throwaway shadow DB | `npm run db:validate` |
+| Deploy pending migrations safely (pre-backup → `prisma migrate deploy` → status + drift check) | `npm run db:migrate` |
+| Same without the pre-backup | `npx tsx scripts/db-migrate.ts --no-backup` |
+| Status only | `cd apps/api && npx prisma migrate status` |
+| Create a new migration (development only) | `cd apps/api && npx prisma migrate dev --name <change>` |
+| Mark an existing pre-migration database as baseline | `cd apps/api && npx prisma migrate resolve --applied 20261231000000_baseline` |
+
+Production rules enforced by `db-migrate.ts`: it **only** calls `migrate deploy` (applies pending files, never drops),
+it **stops** if `migrate status` reports drift, it takes a verified backup before applying anything, and after deploying it
+proves the live schema equals `prisma/schema.prisma` (`migrate diff --exit-code`). `migrate reset`, `db push` and `db:seed`
+are never invoked by any of these scripts. Review every new `migration.sql` before merging; additive changes are safe,
+destructive ones (DROP/ALTER TYPE) need a backup + restore drill first.
+
+### 5.2 Backups
+
+```bash
+npm run db:backup                                   # → ./backups/dsa-monster-<UTC>.dump + .dump.json manifest
+npm run db:backup -- --out D:\\dsa-backups --keep 14   # custom folder, prune to the newest 14 dumps
+```
+
+Each run takes a read-only `pg_dump -Fc` (compressed custom format, `--no-owner --no-privileges`), re-reads the archive with
+`pg_restore --list` to prove it is intact, and writes a manifest with size, SHA-256, archive entry count and row counts of 24 key
+tables (`User`, `Admin`, `TrackProgress`, `ArenaSubmission`, …). `--keep N` prunes only `dsa-monster-*.dump` files this script
+created in that folder. `backups/` and `*.dump` are gitignored.
+
+**Automated schedules**
+
+- Linux cron (daily 02:15): `15 2 * * * cd /srv/dsa-monster && npx tsx scripts/db-backup.ts --out /var/backups/dsa --keep 14 >> /var/log/dsa-backup.log 2>&1`
+- Windows Task Scheduler (daily): Program `powershell.exe`, arguments `-NoProfile -Command "Set-Location C:\srv\dsa-monster; npx tsx scripts/db-backup.ts --out D:\backups\dsa --keep 14"`
+- Hosted PostgreSQL (Neon / Supabase / RDS): keep the provider's automated snapshots + point-in-time recovery enabled as the primary
+  mechanism and run this script for portable logical exports (e.g. before a risky migration or release).
+
+**Retention recommendation**: 7 daily, 4 weekly (copy one daily per week), 12 monthly; follow 3-2-1 (3 copies, 2 media, 1 off-site).
+Backups contain personal data: encrypt at rest (age/gpg, or the storage provider's SSE), restrict bucket/role access, never commit
+them, never paste dumps into tickets or chat, and re-test a restore quarterly.
+
+### 5.3 Restore
+
+Always restore into a **new** database and verify before switching production:
+
+```bash
+# 1) drill: restore into a disposable database on the same server
+npx tsx scripts/db-restore.ts --file backups/dsa-monster-<ts>.dump --target-db dsa_restore_check --recreate
+#    → prints "verified  all key-table row counts match the backup manifest" and exits 0
+
+# 2) switch: restore into a fresh production database, then repoint DATABASE_URL
+npx tsx scripts/db-restore.ts --file <dump> --target-url postgresql://user:pass@host:5432/dsa_monster_restored
+# 3) verify the restored database against the Prisma schema, then update DATABASE_URL and restart the API
+npx tsx scripts/db-validate.ts --url postgresql://user:pass@host:5432/dsa_monster_restored
+```
+
+Restoring over the database named in `DATABASE_URL` is refused unless `--force` is passed; `pg_restore` runs with
+`--single-transaction --exit-on-error`, so a failed restore leaves the target unchanged. `--drop-after` removes a disposable
+`--target-db` once verified.
+
+**Restore verification checklist**: exit code 0 · counts match the manifest · `_prisma_migrations` lists the baseline ·
+`db-validate --url <restored>` passes (schema drift + fresh replay) · API `/health` returns `database: up` · a known student and the
+owner can sign in · a known Arena submission and TrackProgress row are visible in the admin portal.
+
+### 5.4 Automated test
+
+`npm run db:ops-test` (25 checks): baseline migration on a clean database, idempotent re-deploy, schema-equivalence diff,
+safe `db-migrate` on the configured database, backup + manifest, restore refusals, restore into a disposable database with row-count
+comparison, preservation of students / progress / Arena submissions / owner, retention pruning and the restore CLI. Disposable
+`dsa_e2e_*` databases are dropped afterwards.

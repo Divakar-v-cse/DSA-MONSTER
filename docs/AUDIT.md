@@ -47,7 +47,7 @@ Everything below was observed directly in the repository, the running API (port 
 | G9 | Mobile | Only login + home; no tracks, lessons, practice, mentor, notifications. | Medium | Open |
 | G10 | AI Mentor | Real provider integration (OpenAI-compatible, `AI_API_KEY`) with curated local fallback; history stored. No per-user quota/usage counters exposed. | Medium | Open |
 | G11 | Multiplayer | Rooms + Socket.IO exist; **no automated test** covers them; server-authoritative scoring not independently audited. | Medium | Open |
-| G12 | Database ops | No `prisma/migrations` history — schema is applied with `db push`. Not safe for production change management; no documented backup/restore. | High | Open |
+| G12 | Database ops | No `prisma/migrations` history — schema is applied with `db push`. Not safe for production change management; no documented backup/restore. | High | **Fixed this pass** — baseline migration + db scripts |
 | G13 | Tests | No unit-test runner (Jest/Vitest) configured; verification is script-based E2E. No load tests. | Medium | Open |
 | G14 | Web | Dark-only theme (no light mode); some 7-step rail labels truncate on narrow screens. | Low | Open |
 | G15 | Admin | Exam/project/certificate/announcement management absent (depends on G2); no bulk import/export. | Medium | Open |
