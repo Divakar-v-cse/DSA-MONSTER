@@ -191,3 +191,14 @@ owner can sign in · a known Arena submission and TrackProgress row are visible 
 safe `db-migrate` on the configured database, backup + manifest, restore refusals, restore into a disposable database with row-count
 comparison, preservation of students / progress / Arena submissions / owner, retention pruning and the restore CLI. Disposable
 `dsa_e2e_*` databases are dropped afterwards.
+
+## 6. Final exams & certificates (G2)
+
+- Migration `20270101050255_final_exams_certificates` adds `FinalExam`, `FinalExamQuestion`, `FinalExamAttempt`, `Certificate`, `CertificateEvent`.
+- Seed the exam definitions after migrating (idempotent, never touches users/progress/certificates):
+  \`npm run seed:exams\` (script `scripts/seed-final-exams.ts`, content in `apps/api/prisma/data/final-exams.ts`).
+- Env: \`PUBLIC_WEB_URL\` = public web origin used in certificate verification URLs / QR codes (defaults to the first \`WEB_ORIGIN\`).
+  \`CERT_STORAGE_DIR\` = directory on the API host where generated PDFs are written (default \`apps/api/storage/certificates\`, gitignored, not web-served; \`GET /api/v1/verify/:code/pdf\` only serves VALID certificates).
+- Public verification page: \`https://<web>/verify/<code>\`; API: \`GET /api/v1/verify/:code\` (returns minimal public fields only).
+- Admin management: portal → Certificates (search, inspect, revoke / reinstate with mandatory reason, immutable event history + admin audit log).
+- Test: \`npm run e2e:certificates\` (58 checks: eligibility, attempts, expiry, grading via the real judge, issuance, duplicate prevention, public verification, PDF, QR decode, admin auth/CSRF, revoke/reinstate, DSA certificate, data preservation).

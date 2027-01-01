@@ -47,3 +47,7 @@ apps/api/tmp/
 backups/
 *.dump
 *.dump.json
+
+# generated certificate PDFs (runtime storage)
+storage/
+apps/api/storage/

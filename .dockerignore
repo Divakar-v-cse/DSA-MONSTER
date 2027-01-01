@@ -10,3 +10,6 @@ apps/mobile/*
 .env
 **/.env
 **/.env.*
+
+apps/api/storage
+storage

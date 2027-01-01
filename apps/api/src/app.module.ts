@@ -16,6 +16,7 @@ import { ArenaModule } from './arena/arena.module';
 import { SocialModule } from './social/social.module';
 import { AdminModule } from './admin/admin.module';
 import { PortalModule } from './portal/portal.module';
+import { ExamsModule } from './exams/exams.module';
 import { JwtAuthGuard, RolesGuard } from './common/guards';
 import { HealthController } from './health.controller';
 
@@ -37,6 +38,7 @@ import { HealthController } from './health.controller';
     SocialModule,
     AdminModule,
     PortalModule,
+    ExamsModule,
   ],
   controllers: [HealthController],
   providers: [

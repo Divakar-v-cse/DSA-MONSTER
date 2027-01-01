@@ -27,11 +27,15 @@
     "db:migrate": "tsx scripts/db-migrate.ts",
     "db:backup": "tsx scripts/db-backup.ts",
     "db:restore": "tsx scripts/db-restore.ts",
-    "db:ops-test": "tsx scripts/e2e-db-ops.ts"
+    "db:ops-test": "tsx scripts/e2e-db-ops.ts",
+    "seed:exams": "tsx scripts/seed-final-exams.ts",
+    "e2e:certificates": "tsx scripts/e2e-certificates.ts"
   },
   "devDependencies": {
     "concurrently": "^9.2.1",
-    "playwright-core": "^1.66.1"
+    "jsqr": "^1.4.0",
+    "playwright-core": "^1.66.1",
+    "pngjs": "^7.0.0"
   },
   "engines": {
     "node": ">=20.9"

@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import {
-  BarChart3, BookOpen, Code2, Eye, EyeOff, FileCheck2, FolderKanban, GraduationCap, KeyRound, LayoutDashboard,
+  Award, BarChart3, BookOpen, Code2, Eye, EyeOff, FileCheck2, FolderKanban, GraduationCap, KeyRound, LayoutDashboard,
   ListChecks, LogOut, Loader2, Settings, Users,
 } from 'lucide-react';
 import { AdminApiError, adminGet, adminPost, goAdminLogin } from '@/lib/adminApi';
@@ -22,7 +22,8 @@ const NAV: { href: string; label: string; icon: any; exact?: boolean }[] = [
   { href: '/admin/problems', label: 'Arena problems', icon: Code2 },
   { href: '/admin/submissions', label: 'Submissions', icon: ListChecks },
   { href: '/admin/exams', label: 'Examinations', icon: FileCheck2 },
-  { href: '/admin/projects', label: 'Projects & certificates', icon: FolderKanban },
+  { href: '/admin/certificates', label: 'Certificates', icon: Award },
+  { href: '/admin/projects', label: 'Projects', icon: FolderKanban },
   { href: '/admin/analytics', label: 'Analytics', icon: BarChart3 },
   { href: '/admin/settings', label: 'Settings & owner', icon: Settings },
 ];

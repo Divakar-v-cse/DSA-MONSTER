@@ -3,7 +3,7 @@
 import { useEffect, type ReactNode } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import {
+import { Award,
   LayoutDashboard, Map, Code2, Sparkles, Trophy, Swords, UserRound, ShieldCheck, LogOut, Flame, Menu, X, Zap, ChevronRight, Route, GraduationCap,
 } from 'lucide-react';
 import { useAuth } from './AuthProvider';
@@ -20,6 +20,7 @@ const NAV = [
   { href: '/mentor', label: 'AI Mentor', icon: Sparkles },
   { href: '/leaderboard', label: 'Leaderboard', icon: Trophy },
   { href: '/multiplayer', label: 'Multiplayer', icon: Swords },
+  { href: '/certificates', label: 'Certificates', icon: Award },
   { href: '/profile', label: 'Monster Profile', icon: UserRound },
 ];
 

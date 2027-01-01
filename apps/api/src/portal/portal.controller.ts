@@ -5,6 +5,7 @@ import { AdminSessionGuard, assertOwner } from './portal.guard';
 import { PortalAuthService } from './portal.service';
 import { PortalCatalogService } from './portal-catalog.service';
 import { PortalInsightsService } from './portal-insights.service';
+import { CertificatesService } from '../exams/certificates.service';
 import { ADMIN_COOKIE, ADMIN_CSRF_COOKIE, clientIp, cookieBase, sessionTtlMs } from './portal.util';
 import {
   PortalAdminActiveDto, PortalChangePinDto, PortalCreateAdminDto, PortalLoginDto, PortalResetPinDto,
@@ -26,6 +27,7 @@ export class PortalController {
     private readonly auth: PortalAuthService,
     private readonly catalog: PortalCatalogService,
     private readonly insights: PortalInsightsService,
+    private readonly certs: CertificatesService,
   ) {}
 
   // ------------------------------------------------------------------ public auth endpoints
@@ -318,6 +320,39 @@ export class PortalController {
   resetPin(@Param('id') id: string, @Body() dto: PortalResetPinDto, @Req() req: any) {
     assertOwner(req.admin);
     return this.auth.resetAdminPin(id, dto.pin, req.admin, clientIp(req));
+  }
+
+  // ------------------------------------------------------------------ certificates (G2)
+  @Get('certificates/stats')
+  @UseGuards(AdminSessionGuard)
+  certificateStats() {
+    return this.certs.adminStats();
+  }
+
+  @Get('certificates')
+  @UseGuards(AdminSessionGuard)
+  certificateList(@Query('q') q?: string, @Query('status') status?: string, @Query('page') page?: string) {
+    return this.certs.adminList({ q, status, page: Number(page) || 1 });
+  }
+
+  @Get('certificates/:id')
+  @UseGuards(AdminSessionGuard)
+  certificateDetail(@Param('id') id: string) {
+    return this.certs.adminDetail(id);
+  }
+
+  @Post('certificates/:id/revoke')
+  @HttpCode(200)
+  @UseGuards(AdminSessionGuard)
+  certificateRevoke(@Param('id') id: string, @Body() body: any, @Req() req: any) {
+    return this.certs.revoke(id, body?.reason, req.admin, clientIp(req));
+  }
+
+  @Post('certificates/:id/reinstate')
+  @HttpCode(200)
+  @UseGuards(AdminSessionGuard)
+  certificateReinstate(@Param('id') id: string, @Body() body: any, @Req() req: any) {
+    return this.certs.reinstate(id, body?.reason, req.admin, clientIp(req));
   }
 
   @Get('audit')

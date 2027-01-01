@@ -14,7 +14,7 @@ export class AuthThrottleGuard implements CanActivate {
   );
   private readonly register = new SlidingWindow(
     10 * 60 * 1000,
-    Math.max(5, Number(process.env.AUTH_RATE_REGISTER_MAX || 30)),
+    Math.max(5, Number(process.env.AUTH_RATE_REGISTER_MAX || 80)),
   );
 
   canActivate(ctx: ExecutionContext): boolean {

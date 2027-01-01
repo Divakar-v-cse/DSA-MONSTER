@@ -95,7 +95,7 @@ async function main() {
     check('Arena submissions preserved', restoredCounts.ArenaSubmission === sourceBefore.ArenaSubmission && restoredCounts.ArenaSubmission > 0, restoredCounts.ArenaSubmission);
     check('admin ownership preserved (owner row + audit log)', q(`SELECT count(*) FROM "Admin" WHERE role='OWNER' AND active = true`) >= 1 && restoredCounts.AdminAuditLog === sourceBefore.AdminAuditLog, restoredCounts.AdminAuditLog);
     const certTables = q(`SELECT count(*) FROM information_schema.tables WHERE table_schema='public' AND table_name ILIKE '%certif%'`);
-    check('certificate-related tables: none exist yet (G2 open) — verified absent, nothing to preserve', certTables === 0, certTables);
+    check('G2 certificate tables exist and certificate data survives backup/restore', certTables === 2 && restoredCounts.Certificate === sourceBefore.Certificate && restoredCounts.CertificateEvent === sourceBefore.CertificateEvent && restoredCounts.FinalExam === sourceBefore.FinalExam, { certTables, cert: restoredCounts.Certificate, srcCert: sourceBefore.Certificate, exams: restoredCounts.FinalExam });
 
     const dRestored = prisma(['migrate', 'diff', '--from-url', restoredUrl, '--to-schema-datamodel', 'prisma/schema.prisma', '--exit-code'], restoredUrl);
     check('restored database schema matches prisma/schema.prisma', dRestored.ok, dRestored.output.slice(0, 200));

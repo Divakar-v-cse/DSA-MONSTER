@@ -92,6 +92,8 @@ model User {
   masteryTopicCompletions MasteryTopicCompletion[]
   masterySubmissions      MasterySubmission[]
   masteryExamAttempts     MasteryExamAttempt[]
+  finalExamAttempts       FinalExamAttempt[]
+  certificates            Certificate[]
   masteryLevelCompletions MasteryLevelCompletion[]
 
   @@index([xp])
@@ -882,6 +884,7 @@ model ArenaProblem {
   createdAt    DateTime          @default(now())
   tests        ArenaTestCase[]
   submissions  ArenaSubmission[]
+  finalExamQuestions FinalExamQuestion[]
 
   @@index([level, order])
 }
@@ -969,4 +972,106 @@ model AdminAuditLog {
   admin     Admin?   @relation(fields: [adminId], references: [id], onDelete: SetNull)
 
   @@index([createdAt])
+}
+
+
+// ─── G2: Final examinations & verified certificates ─────────────────────────────
+
+model FinalExam {
+  id                 String              @id @default(cuid())
+  slug               String              @unique
+  kind               String              // TRACK | DSA
+  scope              String              @unique // 'python' | 'c' | 'cpp' | 'java' | 'javascript' | 'DSA' (also the certificate scope)
+  languageKey        String?
+  title              String
+  titleKn            String?
+  description        String
+  durationMin        Int                 @default(45)
+  passPercent        Int                 @default(70)
+  maxAttempts        Int                 @default(3)
+  requiresTopicsOf   String?             // language key whose published topics must all be completed, or 'ALL'
+  requiresCertsOf    String?             // 'ALL' → student must hold every TRACK certificate
+  published          Boolean             @default(true)
+  createdAt          DateTime            @default(now())
+  updatedAt          DateTime            @updatedAt
+  questions          FinalExamQuestion[]
+  attempts           FinalExamAttempt[]
+}
+
+model FinalExamQuestion {
+  id             String       @id
+  examId         String
+  order          Int
+  kind           String       // MCQ | OUTPUT | DEBUG | CODING
+  prompt         String
+  promptKn       String?
+  options        Json?
+  answer         String?      // never sent to the client (objective kinds)
+  explanation    String?
+  points         Int          @default(1)
+  language       String?      // coding questions
+  arenaProblemId String?
+  starterCode    String?
+  timeLimitMs    Int?
+  exam           FinalExam   @relation(fields: [examId], references: [id], onDelete: Cascade)
+  arenaProblem   ArenaProblem? @relation(fields: [arenaProblemId], references: [id], onDelete: SetNull)
+  @@unique([examId, order])
+  @@index([examId])
+}
+
+model FinalExamAttempt {
+  id            String    @id @default(cuid())
+  examId        String
+  userId        String
+  startedAt     DateTime  @default(now())
+  expiresAt     DateTime
+  submittedAt   DateTime?
+  status        String    @default("IN_PROGRESS") // IN_PROGRESS | SUBMITTED | EXPIRED
+  score         Int       @default(0)
+  totalPoints   Int       @default(0)
+  percent       Int       @default(0)
+  passed        Boolean   @default(false)
+  createdAt     DateTime  @default(now())
+  answers       Json?     // graded answers: questionId, kind, verdict, points, awarded, passedTests/totalTests (no correct answers)
+  exam          FinalExam @relation(fields: [examId], references: [id], onDelete: Cascade)
+  user          User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  @@index([userId, examId])
+  @@index([examId, createdAt])
+}
+
+model Certificate {
+  id            String             @id @default(cuid())
+  code          String             @unique
+  userId        String
+  scope         String             // 'DSA' | language key
+  type          String             // TRACK | DSA
+  languageKey   String?
+  courseTitle   String
+  recipientName String
+  examSlug      String
+  scorePercent  Int
+  issuedAt      DateTime           @default(now())
+  status        String             @default("VALID") // VALID | REVOKED
+  revokedAt     DateTime?
+  revokedReason String?
+  revokedBy     String?
+  pdfPath       String?
+  user          User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  events        CertificateEvent[]
+  @@unique([userId, scope])
+  @@index([status])
+  @@index([issuedAt])
+}
+
+model CertificateEvent {
+  id            String      @id @default(cuid())
+  certificateId String
+  action        String      // ISSUED | REVOKED | REINSTATED | PDF_RENDERED
+  reason        String?
+  actorId       String?
+  actorName     String?
+  actorType     String      @default("SYSTEM") // SYSTEM | ADMIN
+  createdAt     DateTime    @default(now())
+  certificate   Certificate @relation(fields: [certificateId], references: [id], onDelete: Cascade)
+  @@index([certificateId])
 }

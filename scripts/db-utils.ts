@@ -170,6 +170,7 @@ export const COUNT_TABLES = [
   'User', 'Admin', 'AdminSession', 'AdminAuditLog', 'Language', 'World', 'TrackModule', 'TrackTopic', 'TrackProblem',
   'TrackProgress', 'TopicCompletion', 'ArenaProblem', 'ArenaTestCase', 'ArenaSubmission', 'Submission', 'TrackSubmission',
   'MasterySubmission', 'MasteryExam', 'MasteryExamAttempt', 'Problem', 'TestCase', 'Achievement', 'UserAchievement', 'Room',
+  'FinalExam', 'FinalExamQuestion', 'FinalExamAttempt', 'Certificate', 'CertificateEvent',
 ];
 
 export function tableCounts(t: DbTarget): Record<string, number> {
