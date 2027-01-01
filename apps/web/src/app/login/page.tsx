@@ -77,7 +77,7 @@ export default function LoginPage() {
           </div>
           <div>
             <div className="flex items-center justify-between">
-              <label htmlFor="password" className="label">Password</label>
+              <div className="flex items-center justify-between"><label htmlFor="password" className="label">Password</label><Link href="/forgot-password" className="text-[11px] font-semibold text-lime hover:underline">Forgot password?</Link></div>
               <span className="text-[11px] text-muted/70">At least 8 characters</span>
             </div>
             <div className="relative">

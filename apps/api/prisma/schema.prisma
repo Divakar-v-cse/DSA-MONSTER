@@ -56,6 +56,10 @@ model User {
   suspended      Boolean   @default(false)
   suspendedAt    DateTime?
   suspendedReason String?
+  emailVerified  Boolean   @default(false)
+  emailVerifiedAt DateTime?
+  tokenVersion   Int       @default(0) // incremented on password reset → revokes every existing JWT
+  authTokens     AuthToken[]
   college        String    @default("Independent")
   bio            String    @default("")
   avatarKey      String    @default("byte")
@@ -1080,4 +1084,19 @@ model CertificateEvent {
   createdAt     DateTime    @default(now())
   certificate   Certificate @relation(fields: [certificateId], references: [id], onDelete: Cascade)
   @@index([certificateId])
+}
+
+
+// ─── G3: single-use auth tokens (email verification, password reset) ────────────
+model AuthToken {
+  id        String    @id @default(cuid())
+  userId    String
+  purpose   String    // EMAIL_VERIFY | PASSWORD_RESET
+  tokenHash String    @unique // sha256 of the raw token — the raw value only ever exists in the e-mail link
+  expiresAt DateTime
+  usedAt    DateTime?
+  ip        String?
+  createdAt DateTime  @default(now())
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  @@index([userId, purpose])
 }

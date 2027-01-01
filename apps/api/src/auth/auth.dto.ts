@@ -36,3 +36,29 @@ export class LoginDto {
   @MinLength(1)
   password: string;
 }
+
+
+export class VerifyEmailConfirmDto {
+  @IsString()
+  @MinLength(32)
+  @MaxLength(128)
+  token: string;
+}
+
+export class ForgotPasswordDto {
+  @IsEmail({}, { message: 'Enter a valid email address' })
+  email: string;
+}
+
+export class ResetPasswordDto {
+  @IsString()
+  @MinLength(32)
+  @MaxLength(128)
+  token: string;
+
+  @IsString()
+  @MinLength(8, { message: 'Password must be at least 8 characters' })
+  @MaxLength(72)
+  @Matches(/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)/, { message: 'Password needs an uppercase letter, a lowercase letter and a number' })
+  password: string;
+}

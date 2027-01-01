@@ -30,7 +30,8 @@
     "db:ops-test": "tsx scripts/e2e-db-ops.ts",
     "seed:exams": "tsx scripts/seed-final-exams.ts",
     "e2e:certificates": "tsx scripts/e2e-certificates.ts",
-    "check:email": "tsx scripts/check-email.ts"
+    "check:email": "tsx scripts/check-email.ts",
+    "e2e:auth": "tsx scripts/e2e-auth-g3.ts"
   },
   "devDependencies": {
     "concurrently": "^9.2.1",

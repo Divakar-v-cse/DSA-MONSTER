@@ -208,3 +208,23 @@ comparison, preservation of students / progress / Arena submissions / owner, ret
 - Public verification page: \`https://<web>/verify/<code>\`; API: \`GET /api/v1/verify/:code\` (returns minimal public fields only).
 - Admin management: portal → Certificates (search, inspect, revoke / reinstate with mandatory reason, immutable event history + admin audit log).
 - Test: \`npm run e2e:certificates\` (58 checks: eligibility, attempts, expiry, grading via the real judge, issuance, duplicate prevention, public verification, PDF, QR decode, admin auth/CSRF, revoke/reinstate, DSA certificate, data preservation).
+
+
+## 7. G3 — authentication: email verification, password recovery, session security
+
+**Migrations** (additive, applied with `npm run db:migrate`): `20270101054827_g3_email_verification_password_reset` (User.emailVerified/emailVerifiedAt/tokenVersion + AuthToken table) and `20270101055600_g3_backfill_legacy_users_verified` (data migration: every account that existed before verification is marked verified — new registrations start unverified).
+
+**Flow**
+- Register → student created with `emailVerified=false`; a 256-bit verification token is generated, only its SHA-256 hash is stored (`AuthToken`, 24 h expiry, single use). Verification e-mail links to `${PUBLIC_WEB_URL}/verify-email?token=…`.
+- `POST /api/v1/auth/verify-email/confirm {token}` → marks verified; invalid `TOKEN_INVALID`, reused `TOKEN_USED`, expired `TOKEN_EXPIRED`.
+- `POST /api/v1/auth/verify-email/request` (signed in) → resend, max 3 per account / 15 min (429 after that).
+- `POST /api/v1/auth/forgot-password {email}` → **always** the same generic 200 message (no enumeration); internal limits 10/IP and 3/e-mail per 15 min; reset token 30 min, single use, hash stored only.
+- `POST /api/v1/auth/reset-password {token, password}` → weak/common password rejected (`PASSWORD_TOO_WEAK`), same-as-current rejected (`PASSWORD_REUSED`), token consumed once, `tokenVersion` incremented → **every existing JWT is rejected** by the guard, security-notice e-mail sent. Tokens are never written to logs.
+- Verification is a soft status (profile chip + `/verify-email` page); it does not block learning/Arena so existing students keep working. Student JWT cookies are HttpOnly + SameSite=Lax (+ Secure in production). Admin portal keeps its own cookie, CSRF token, lockout and audit log.
+- Pages: `/verify-email`, `/forgot-password`, `/reset-password`, "Forgot password?" on `/login`, verified/unverified chip on `/profile`.
+
+**SMTP + DNS requirements** (required for any real e-mail delivery; without `SMTP_HOST`/`SMTP_FROM` everything still works and mails are skipped):
+`SMTP_HOST`, `SMTP_PORT` (587 STARTTLS or 465 implicit TLS), `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASS`, `SMTP_FROM` (e.g. `DSA MONSTER <no-reply@your-domain>`), `PUBLIC_WEB_URL` (must be the public https web origin so links/QR codes resolve).
+DNS for the sending domain: SPF (`v=spf1 include:<provider> ~all`), DKIM (provider keys), DMARC (`v=DMARC1; p=quarantine; rua=mailto:…`), and a verified From domain. Prefer the provider's SMTP relay with STARTTLS.
+
+**Tests**: `npm run e2e:auth` (40 checks) needs a capture SMTP server: start the API with `SMTP_HOST=127.0.0.1 SMTP_PORT=2525 SMTP_SECURE=false SMTP_FROM="DSA MONSTER <no-reply@dsamonster.test>"`, then run `npx tsx scripts/e2e-auth-g3.ts` (it hosts the mock SMTP on 2525 and reads the real e-mails). Browser UX: `node qa/shot-auth-g3.mjs`.

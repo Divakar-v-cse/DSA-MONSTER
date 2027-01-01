@@ -344,7 +344,7 @@ export class GamificationService {
     return {
       user: {
         id: user.id, name: user.name, username: user.username, email: user.email, college: user.college, bio: user.bio,
-        role: user.role, avatarKey: user.avatarKey, avatarConfig: user.avatarConfig, xp: user.xp, level: user.level,
+        role: user.role, emailVerified: user.emailVerified, emailVerifiedAt: user.emailVerifiedAt, avatarKey: user.avatarKey, avatarConfig: user.avatarConfig, xp: user.xp, level: user.level,
         coins: user.coins, streak: user.streak, bestStreak: user.bestStreak, createdAt: user.createdAt,
         rankInfo: rankFromLevel(user.level), levelProgress: levelProgress(user.xp),
       },
