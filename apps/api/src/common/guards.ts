@@ -40,7 +40,19 @@ export class JwtAuthGuard implements CanActivate {
       if (user.suspended) throw new ForbiddenException('This account has been suspended by the administrator.');
       // Revoked sessions: password reset bumps tokenVersion, so any JWT issued earlier stops working here.
       if ((payload.sv ?? 0) !== (user.tokenVersion ?? 0)) throw new UnauthorizedException('Session expired or invalid. Please sign in again.');
-      request.user = user;
+      // Session binding: every JWT carries a jti that must map to a live, non-revoked UserSession row.
+      const jti = typeof payload.jti === 'string' ? payload.jti : '';
+      if (!jti) throw new UnauthorizedException('Session expired or invalid. Please sign in again.');
+      const session = await this.prisma.userSession.findUnique({ where: { jti }, select: { id: true, userId: true, revokedAt: true, expiresAt: true, lastSeenAt: true } });
+      if (!session || session.userId !== user.id || session.revokedAt || session.expiresAt.getTime() < Date.now()) {
+        throw new UnauthorizedException('Session expired or invalid. Please sign in again.');
+      }
+      const staleBefore = new Date(Date.now() - 5 * 60 * 1000);
+      if (session.lastSeenAt.getTime() < staleBefore.getTime()) {
+        this.prisma.userSession.updateMany({ where: { id: session.id, lastSeenAt: { lt: staleBefore } }, data: { lastSeenAt: new Date() } }).catch(() => undefined);
+      }
+      const { tokenVersion: _tv, ...safeUser } = user as any;
+      request.user = { ...safeUser, sessionId: jti };
       return true;
     } catch (e) {
       if (e instanceof ForbiddenException) throw e;

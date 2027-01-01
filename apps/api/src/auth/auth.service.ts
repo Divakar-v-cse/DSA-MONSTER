@@ -1,11 +1,11 @@
-import { BadRequestException, ConflictException, ForbiddenException, HttpException, HttpStatus, Injectable, Logger, UnauthorizedException } from '@nestjs/common';
+import { BadRequestException, ConflictException, ForbiddenException, HttpException, HttpStatus, Injectable, Logger, NotFoundException, UnauthorizedException } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { createHash, randomBytes } from 'crypto';
 import bcrypt from 'bcryptjs';
 import { PrismaService } from '../prisma/prisma.service';
 import { levelProgress, levelFromXp, rankFromLevel } from '../common/xp';
 import { RegisterDto, LoginDto } from './auth.dto';
-import { SlidingWindow } from '../portal/portal.util';
+import { RateLimitService } from '../ratelimit/ratelimit.service';
 import { sendMail, smtpConfigFromEnv, webBaseUrl } from '../mail/mailer';
 import { passwordResetTemplate, securityNoticeTemplate, verifyEmailTemplate } from '../mail/email-templates';
 
@@ -28,21 +28,53 @@ export const FORGOT_GENERIC = { ok: true, message: 'If an account exists for tha
 @Injectable()
 export class AuthService {
   private readonly log = new Logger('Auth');
-  private readonly verifySend = new SlidingWindow(15 * 60 * 1000, 3);   // per user
-  private readonly forgotIp = new SlidingWindow(15 * 60 * 1000, 10);
-  private readonly forgotEmail = new SlidingWindow(15 * 60 * 1000, 3);
-  private readonly resetIp = new SlidingWindow(15 * 60 * 1000, 20);
+  // Shared (Redis) sliding-window limits. Keys and limits match the previous in-memory policy.
+  private static readonly W15 = 15 * 60 * 1000;
 
   constructor(
     private readonly prisma: PrismaService,
     private readonly jwt: JwtService,
+    private readonly rl: RateLimitService,
   ) {}
 
-  private async sign(user: { id: string; email: string; role: string; username: string; tokenVersion?: number }) {
-    return this.jwt.signAsync({ sub: user.id, email: user.email, role: user.role, username: user.username, sv: user.tokenVersion ?? 0 });
+  private static jwtTtlMs(): number {
+    const raw = String(process.env.JWT_EXPIRES_IN || '7d').trim();
+    const m = /^(\d+)\s*([smhd])$/.exec(raw);
+    if (!m) return 7 * 24 * 3600 * 1000;
+    const mult = ({ s: 1000, m: 60000, h: 3600000, d: 86400000 } as any)[m[2]];
+    return Math.max(60_000, Number(m[1]) * mult);
   }
 
-  async register(dto: RegisterDto, ip?: string) {
+  /** Issues a JWT bound to a new UserSession row (jti). Every login creates a fresh session — no fixation. */
+  private async issueSession(user: { id: string; email: string; role: string; username: string; tokenVersion?: number }, ip?: string, ua?: string) {
+    const jti = randomBytes(18).toString('hex');
+    const expiresAt = new Date(Date.now() + AuthService.jwtTtlMs());
+    await this.prisma.userSession.create({
+      data: { userId: user.id, jti, ip: ip ? String(ip).slice(0, 64) : null, userAgent: ua ? String(ua).slice(0, 200) : null, expiresAt },
+    });
+    const accessToken = await this.jwt.signAsync({ sub: user.id, email: user.email, role: user.role, username: user.username, sv: user.tokenVersion ?? 0, jti });
+    return { accessToken, jti };
+  }
+
+  /** Best-effort security notice for a sign-in from an unseen address/browser. Never throws. */
+  private async notifyNewSignIn(user: { id: string; email: string; name: string }, ip?: string, ua?: string) {
+    try {
+      const cfg = smtpConfigFromEnv();
+      if (!cfg) return;
+      const tpl = securityNoticeTemplate({
+        name: user.name,
+        event: 'a new sign-in to your DSA MONSTER account was detected',
+        detail: `We noticed a sign-in from a browser or device we have not seen for your account before. Browser: ${String(ua || 'unknown').slice(0, 120)} · IP: ${String(ip || 'unknown').slice(0, 64)}`,
+        when: new Date(),
+        resetUrl: `${webBaseUrl()}/forgot-password`,
+      });
+      await sendMail(cfg, { to: user.email, ...tpl });
+    } catch (e: any) {
+      this.log.warn(`new sign-in notice failed for user ${user.id}: ${String(e?.message || e).slice(0, 100)}`);
+    }
+  }
+
+  async register(dto: RegisterDto, ip?: string, ua?: string) {
     const portal = await this.prisma.setting.findUnique({ where: { key: 'portal' } });
     if (portal && (portal.value as any)?.registrationOpen === false) {
       throw new ForbiddenException({ code: 'REGISTRATION_CLOSED', message: 'New registrations are currently closed by the administrator.' });
@@ -61,19 +93,72 @@ export class AuthService {
       },
     });
     await this.sendVerification(user, ip);
-    const accessToken = await this.sign(user);
+    const { accessToken } = await this.issueSession(user, ip, ua);
     return { accessToken, user: publicUser(user) };
   }
 
-  async login(dto: LoginDto) {
+  async login(dto: LoginDto, ip?: string, ua?: string) {
     const id = dto.identifier.trim().toLowerCase();
     const user = await this.prisma.user.findFirst({ where: { OR: [{ email: id }, { username: id }] } });
     if (!user) throw new UnauthorizedException('Incorrect email/username or password');
     if (user.suspended) throw new ForbiddenException({ code: 'ACCOUNT_SUSPENDED', message: 'This account has been suspended by the administrator.' });
     const valid = await bcrypt.compare(dto.password, user.passwordHash);
     if (!valid) throw new UnauthorizedException('Incorrect email/username or password');
-    const accessToken = await this.sign(user);
+    // New-device detection: a sign-in from an (ip, browser) pair never seen for this account triggers a security notice.
+    const uaKey = ua ? String(ua).slice(0, 200) : null;
+    const [known, hadAny] = await Promise.all([
+      this.prisma.userSession.count({ where: { userId: user.id, ip: ip ?? null, userAgent: uaKey } }),
+      this.prisma.userSession.count({ where: { userId: user.id } }),
+    ]);
+    const { accessToken } = await this.issueSession(user, ip, ua);
+    if (hadAny > 0 && known === 0) void this.notifyNewSignIn(user, ip, ua);
     return { accessToken, user: publicUser(user) };
+  }
+
+  // ── sessions ────────────────────────────────────────────────────────────────────────────────────
+  async logout(token: string | undefined) {
+    if (!token) return { ok: true };
+    try {
+      const payload: any = await this.jwt.verifyAsync(token);
+      if (payload?.jti) {
+        await this.prisma.userSession.updateMany({ where: { jti: payload.jti, revokedAt: null }, data: { revokedAt: new Date(), revokedReason: 'logout' } });
+      }
+    } catch { /* expired or invalid token: nothing to revoke */ }
+    return { ok: true };
+  }
+
+  async listSessions(userId: string, currentJti?: string) {
+    const now = new Date();
+    const rows = await this.prisma.userSession.findMany({
+      where: { userId, revokedAt: null, expiresAt: { gt: now } },
+      orderBy: { lastSeenAt: 'desc' },
+      take: 50,
+      select: { id: true, jti: true, ip: true, userAgent: true, createdAt: true, lastSeenAt: true, expiresAt: true },
+    });
+    return rows.map((r) => ({ id: r.id, ip: r.ip, userAgent: r.userAgent, createdAt: r.createdAt, lastSeenAt: r.lastSeenAt, expiresAt: r.expiresAt, current: !!currentJti && r.jti === currentJti }));
+  }
+
+  async revokeSession(userId: string, sessionId: string) {
+    const row = await this.prisma.userSession.findFirst({ where: { id: sessionId, userId } });
+    if (!row) throw new NotFoundException({ code: 'SESSION_NOT_FOUND', message: 'Session not found' });
+    if (!row.revokedAt) await this.prisma.userSession.update({ where: { id: row.id }, data: { revokedAt: new Date(), revokedReason: 'user_revoked' } });
+    return { ok: true };
+  }
+
+  async revokeOtherSessions(userId: string, currentJti?: string) {
+    const res = await this.prisma.userSession.updateMany({ where: { userId, revokedAt: null, ...(currentJti ? { jti: { not: currentJti } } : {}) }, data: { revokedAt: new Date(), revokedReason: 'user_revoked_others' } });
+    return { ok: true, revoked: res.count };
+  }
+
+  /** Global sign-out: revokes every session row and bumps tokenVersion so no previously issued JWT can pass the guard. */
+  async signOutEverywhere(userId: string) {
+    const now = new Date();
+    const [res] = await this.prisma.$transaction([
+      this.prisma.userSession.updateMany({ where: { userId, revokedAt: null }, data: { revokedAt: now, revokedReason: 'sign_out_everywhere' } }),
+      this.prisma.user.update({ where: { id: userId }, data: { tokenVersion: { increment: 1 } } }),
+    ]);
+    this.log.log(`sign-out-everywhere for user ${userId}: ${res.count} session(s) revoked, tokenVersion bumped`);
+    return { ok: true, revoked: res.count };
   }
 
   async me(userId: string) {
@@ -118,9 +203,8 @@ export class AuthService {
     const user = await this.prisma.user.findUnique({ where: { id: userId }, select: { id: true, email: true, name: true, emailVerified: true } });
     if (!user) throw new UnauthorizedException('Account not found');
     if (user.emailVerified) throw new BadRequestException({ code: 'EMAIL_ALREADY_VERIFIED', message: 'This email address is already verified.' });
-    const retry = this.verifySend.retryAfter(userId);
-    if (retry > 0) throw new HttpException({ code: 'TOO_MANY_REQUESTS', message: `Please wait ${Math.ceil(retry / 60)} minute(s) before requesting another verification email.`, retryAfter: retry }, HttpStatus.TOO_MANY_REQUESTS);
-    this.verifySend.record(userId);
+    const hit = await this.rl.hit('verify-send', userId, AuthService.W15, 3);
+    if (!hit.allowed) throw new HttpException({ code: 'TOO_MANY_REQUESTS', message: `Please wait ${Math.ceil(hit.retryAfter / 60)} minute(s) before requesting another verification email.`, retryAfter: hit.retryAfter }, HttpStatus.TOO_MANY_REQUESTS);
     const status = await this.sendVerification(user, ip);
     return {
       ok: true,
@@ -158,10 +242,8 @@ export class AuthService {
   async forgotPassword(emailRaw: string, ip?: string) {
     const email = String(emailRaw || '').trim().toLowerCase();
     if (!email) return;
-    if (this.forgotIp.retryAfter(`ip:${ip || 'unknown'}`) > 0) return;
-    this.forgotIp.record(`ip:${ip || 'unknown'}`);
-    if (this.forgotEmail.retryAfter(`em:${email}`) > 0) return;
-    this.forgotEmail.record(`em:${email}`);
+    if (!(await this.rl.hit('forgot-ip', ip || 'unknown', AuthService.W15, 10)).allowed) return;
+    if (!(await this.rl.hit('forgot-email', email, AuthService.W15, 3)).allowed) return;
 
     const user = await this.prisma.user.findUnique({ where: { email }, select: { id: true, email: true, name: true, suspended: true } });
     if (!user || user.suspended) return;
@@ -188,9 +270,8 @@ export class AuthService {
   }
 
   async resetPassword(tokenRaw: string, password: string, ip?: string) {
-    const retry = this.resetIp.retryAfter(`ip:${ip || 'unknown'}`);
-    if (retry > 0) throw new HttpException({ code: 'TOO_MANY_REQUESTS', message: `Too many reset attempts. Try again in ${Math.ceil(retry / 60)} minute(s).`, retryAfter: retry }, HttpStatus.TOO_MANY_REQUESTS);
-    this.resetIp.record(`ip:${ip || 'unknown'}`);
+    const resetHit = await this.rl.hit('reset-ip', ip || 'unknown', AuthService.W15, 20);
+    if (!resetHit.allowed) throw new HttpException({ code: 'TOO_MANY_REQUESTS', message: `Too many reset attempts. Try again in ${Math.ceil(resetHit.retryAfter / 60)} minute(s).`, retryAfter: resetHit.retryAfter }, HttpStatus.TOO_MANY_REQUESTS);
 
     const token = String(tokenRaw || '').trim();
     if (!/^[a-f0-9]{32,128}$/i.test(token)) throw new BadRequestException({ code: 'TOKEN_INVALID', message: 'This reset link is not valid.' });
@@ -212,7 +293,8 @@ export class AuthService {
       const claimed = await tx.authToken.updateMany({ where: { id: row.id, usedAt: null }, data: { usedAt: now } });
       if (claimed.count !== 1) throw new BadRequestException({ code: 'TOKEN_USED', message: 'This reset link has already been used. Request a new one.' });
       await tx.authToken.updateMany({ where: { userId: user.id, purpose: 'PASSWORD_RESET', usedAt: null }, data: { usedAt: now } });
-      // bump tokenVersion → every JWT issued before this reset is rejected by the auth guard
+      // bump tokenVersion → every JWT issued before this reset is rejected by the auth guard; also close session rows
+      await tx.userSession.updateMany({ where: { userId: user.id, revokedAt: null }, data: { revokedAt: now, revokedReason: 'password_reset' } });
       await tx.user.update({ where: { id: user.id }, data: { passwordHash, tokenVersion: { increment: 1 } } });
     });
 

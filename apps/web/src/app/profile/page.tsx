@@ -182,6 +182,7 @@ export default function ProfilePage() {
                 </div>
                 <p className="mt-1 text-sm text-muted">@{user.username} · {user.college}</p>
               <p className="mt-1.5 text-xs">{(user as any).emailVerified ? <span className="inline-flex items-center gap-1 rounded-full border border-lime/40 bg-lime/10 px-2 py-0.5 text-lime"><BadgeCheck className="h-3 w-3" /> Email verified</span> : <Link href="/verify-email" className="inline-flex items-center gap-1 rounded-full border border-amber/40 bg-amber/10 px-2 py-0.5 text-amber"><MailWarning className="h-3 w-3" /> Email not verified — verify now</Link>}</p>
+              <p className="mt-1.5 text-xs"><Link href="/security" className="inline-flex items-center gap-1 text-muted hover:text-lime"><Shield className="h-3 w-3" /> Sessions &amp; security — see devices, sign out everywhere</Link></p>
                 <p className="mt-1 text-sm font-bold text-cyan">{user.rankInfo.name}</p>
                 {user.bio && <p className="mt-2 max-w-lg text-[13px] leading-relaxed text-muted">{user.bio}</p>}
                 <div className="mt-3 flex flex-wrap gap-2 text-[11px]">

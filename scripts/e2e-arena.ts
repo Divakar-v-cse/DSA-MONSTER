@@ -7,6 +7,7 @@ import { LANG_TRACKS } from '../apps/api/prisma/data/langtrack/index';
 import type { AuthoredTopic } from '../apps/api/prisma/data/langtrack-types';
 
 const BASE = process.env.API_URL || 'http://127.0.0.1:4000/api/v1';
+const RUN_IP = `10.${Math.floor(Math.random() * 200) + 1}.${Math.floor(Math.random() * 250) + 1}.${Math.floor(Math.random() * 250) + 1}`; // per-run client IP: isolates shared (Redis) rate-limit buckets between runs
 let passed = 0;
 const fails: string[] = [];
 function check(name: string, ok: any, detail?: any) {
@@ -14,7 +15,7 @@ function check(name: string, ok: any, detail?: any) {
 }
 type Res = { status: number; body: any; cookie: string };
 async function call(method: string, path: string, cookie = '', body?: any): Promise<Res> {
-  const r = await fetch(BASE + path, { method, headers: { ...(body ? { 'content-type': 'application/json' } : {}), ...(cookie ? { cookie } : {}) }, body: body ? JSON.stringify(body) : undefined });
+  const r = await fetch(BASE + path, { method, headers: { 'x-forwarded-for': RUN_IP, ...(body ? { 'content-type': 'application/json' } : {}), ...(cookie ? { cookie } : {}) }, body: body ? JSON.stringify(body) : undefined });
   const sc = typeof (r.headers as any).getSetCookie === 'function' ? (r.headers as any).getSetCookie() : [r.headers.get('set-cookie')].filter(Boolean);
   const t = await r.text();
   let b: any = null;

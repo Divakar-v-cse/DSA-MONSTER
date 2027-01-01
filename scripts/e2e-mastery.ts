@@ -7,6 +7,7 @@
 import { MASTERY_LEVELS } from '../apps/api/prisma/data/mastery-levels';
 
 const BASE = process.env.API_URL || 'http://127.0.0.1:4000/api/v1';
+const RUN_IP = `10.${Math.floor(Math.random() * 200) + 1}.${Math.floor(Math.random() * 250) + 1}.${Math.floor(Math.random() * 250) + 1}`; // per-run client IP: isolates shared (Redis) rate-limit buckets between runs
 const L1 = MASTERY_LEVELS[0];
 const LOCK_MSG = 'Complete the previous topic to unlock this level.';
 
@@ -26,7 +27,7 @@ type Res = { status: number; body: any; cookie: string };
 async function call(method: string, path: string, cookie = '', body?: any): Promise<Res> {
   const res = await fetch(BASE + path, {
     method,
-    headers: { ...(body ? { 'content-type': 'application/json' } : {}), ...(cookie ? { cookie } : {}) },
+    headers: { 'x-forwarded-for': RUN_IP, ...(body ? { 'content-type': 'application/json' } : {}), ...(cookie ? { cookie } : {}) },
     body: body ? JSON.stringify(body) : undefined,
   });
   const setCookies = typeof (res.headers as any).getSetCookie === 'function' ? (res.headers as any).getSetCookie() : [res.headers.get('set-cookie')].filter(Boolean);

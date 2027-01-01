@@ -7,6 +7,11 @@ import { PortalCatalogService } from './portal-catalog.service';
 import { PortalInsightsService } from './portal-insights.service';
 import { CertificatesService } from '../exams/certificates.service';
 import { ExamAdminService } from '../exams/exam-admin.service';
+import { PrismaService } from '../prisma/prisma.service';
+import { RedisService } from '../redis/redis.service';
+import { RateLimitService } from '../ratelimit/ratelimit.service';
+import { JobsService } from '../jobs/jobs.service';
+import { smtpConfigFromEnv, verifySmtp } from '../mail/mailer';
 import { ADMIN_COOKIE, ADMIN_CSRF_COOKIE, clientIp, cookieBase, sessionTtlMs } from './portal.util';
 import {
   PortalAdminActiveDto, PortalChangePinDto, PortalCreateAdminDto, PortalLoginDto, PortalResetPinDto,
@@ -30,7 +35,55 @@ export class PortalController {
     private readonly insights: PortalInsightsService,
     private readonly certs: CertificatesService,
     private readonly examAdmin: ExamAdminService,
+    private readonly prisma: PrismaService,
+    private readonly redis: RedisService,
+    private readonly rateLimit: RateLimitService,
+    private readonly jobs: JobsService,
   ) {}
+
+  // ------------------------------------------------------------------ system health (G4)
+  /** Component status for operators: database, Redis, shared rate limiter, job queue and SMTP (live check). */
+  @Get('system/status')
+  @UseGuards(AdminSessionGuard)
+  async systemStatus(@Query('email') email?: string) {
+    let database = 'down';
+    try { await this.prisma.$queryRaw`SELECT 1`; database = 'up'; } catch { database = 'down'; }
+    const smtp = smtpConfigFromEnv();
+    const emailCheck = smtp && email !== '0' ? await verifySmtp(smtp) : smtp ? { ok: null, host: smtp.host, port: smtp.port, secure: smtp.secure, requireTls: smtp.requireTls } : null;
+    return {
+      database,
+      redis: this.redis.status(),
+      rateLimit: { store: this.rateLimit.store() },
+      jobs: { store: this.jobs.store(), ...(await this.jobs.stats()) },
+      email: smtp ? { configured: true, host: smtp.host, port: smtp.port, secure: smtp.secure, requireTls: smtp.requireTls, tlsVerify: smtp.rejectUnauthorized, verify: emailCheck } : { configured: false, verify: null },
+      sandbox: undefined,
+      uptimeSec: Math.round(process.uptime()),
+      memoryMb: Math.round(process.memoryUsage().rss / 1024 / 1024),
+      node: process.version,
+      time: new Date().toISOString(),
+    };
+  }
+
+  @Get('system/jobs')
+  @UseGuards(AdminSessionGuard)
+  async systemJobs() {
+    return { ...(await this.jobs.stats()), deadLetters: await this.jobs.deadLetters(50) };
+  }
+
+  @Post('system/jobs/:id/replay')
+  @HttpCode(200)
+  @UseGuards(AdminSessionGuard)
+  async replayJob(@Param('id') id: string, @Req() req: any) {
+    // Replaying an operator-approved job gives the work a fresh attempt budget (e.g. certificate e-mail).
+    const job = await this.jobs.get(id);
+    if (job?.type === 'certificate.email' && job.payload?.certificateId) {
+      await this.prisma.certificate.updateMany({ where: { id: job.payload.certificateId, emailStatus: { not: 'SENT' } }, data: { emailAttempts: 0, emailStatus: 'PENDING', emailLastError: null } }).catch(() => undefined);
+    }
+    const ok = await this.jobs.replayDead(id);
+    if (!ok) return { ok: false, message: 'Job not found (it may have already been processed or expired).' };
+    await this.prisma.adminAuditLog.create({ data: { adminId: req.admin.id, adminName: req.admin.name, action: 'system.job_replayed', target: id, detail: {}, ip: clientIp(req) } }).catch(() => undefined);
+    return { ok: true };
+  }
 
   // ------------------------------------------------------------------ public auth endpoints
   @Get('setup/status')
@@ -375,6 +428,14 @@ export class PortalController {
   @UseGuards(AdminSessionGuard)
   finalExamRestore(@Param('id') id: string, @Req() req: any) {
     return this.examAdmin.restore(id, req.admin, clientIp(req));
+  }
+
+  /** Queue a certificate e-mail (async, retries + dead-letter). Duplicate requests are ignored while one is pending. */
+  @Post('certificates/:id/email/queue')
+  @HttpCode(200)
+  @UseGuards(AdminSessionGuard)
+  certificateEmailQueue(@Param('id') id: string, @Req() req: any) {
+    return this.certs.enqueueEmail(id, req.admin, clientIp(req));
   }
 
   @Post('certificates/:id/email')

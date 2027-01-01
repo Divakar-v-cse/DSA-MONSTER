@@ -13,6 +13,7 @@ export type AuthUser = {
   username: string;
   name: string;
   role: Role;
+  sessionId?: string;
 };
 
 export const CurrentUser = createParamDecorator((_data: unknown, ctx: ExecutionContext): AuthUser => {

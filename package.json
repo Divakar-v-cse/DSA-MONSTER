@@ -31,7 +31,12 @@
     "seed:exams": "tsx scripts/seed-final-exams.ts",
     "e2e:certificates": "tsx scripts/e2e-certificates.ts",
     "check:email": "tsx scripts/check-email.ts",
-    "e2e:auth": "tsx scripts/e2e-auth-g3.ts"
+    "e2e:auth": "tsx scripts/e2e-auth-g3.ts",
+    "e2e:g4": "tsx scripts/e2e-g4.ts",
+    "e2e:journey": "tsx scripts/e2e-journey.ts",
+    "e2e:fallback": "tsx scripts/e2e-redis-fallback.ts",
+    "load:test": "tsx scripts/load-test.ts",
+    "check:deploy": "tsx scripts/check-deploy.ts"
   },
   "devDependencies": {
     "concurrently": "^9.2.1",

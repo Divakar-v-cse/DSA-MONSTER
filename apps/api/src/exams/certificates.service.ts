@@ -1,7 +1,8 @@
-import { BadRequestException, ConflictException, Injectable, Logger, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ConflictException, Injectable, Logger, NotFoundException, ServiceUnavailableException } from '@nestjs/common';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'fs';
 import { join } from 'path';
 import { PrismaService } from '../prisma/prisma.service';
+import { JobsService } from '../jobs/jobs.service';
 import { renderCertificatePdf } from './certificate-pdf';
 import { isCertificateCode, makeCertificateCode } from './exams.util';
 import { sendCertificateMail, smtpConfigFromEnv } from './certificate-mailer';
@@ -14,7 +15,26 @@ type AdminActor = { id: string; name: string };
 @Injectable()
 export class CertificatesService {
   private readonly log = new Logger('Certificates');
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly jobs: JobsService,
+  ) {}
+
+  /** Registers the certificate e-mail job handler (idempotent: never re-sends a SENT certificate). */
+  onModuleInit() {
+    this.jobs.register('certificate.email', async (payload: { certificateId: string }) => {
+      const cert = await this.prisma.certificate.findUnique({ where: { id: payload.certificateId }, select: { id: true, status: true, emailStatus: true, emailAttempts: true } });
+      if (!cert) return 'done';                    // certificate no longer exists → nothing to send
+      if (cert.emailStatus === 'SENT') return 'done'; // already delivered → never duplicate
+      if (cert.status !== 'VALID') return 'done';  // revoked → do not send
+      const max = Math.max(1, Number(process.env.CERT_EMAIL_MAX_ATTEMPTS || 5));
+      if (cert.emailAttempts >= max) return 'dead';
+      const r: any = await this.deliverEmail(cert.id, {});
+      if (r.status === 'SENT') return 'done';
+      if (r.status === 'SKIPPED') return 'dead';   // SMTP removed on this host → dead-letter, keep status visible
+      return 'retry';
+    });
+  }
 
   storageDir(): string {
     const dir = process.env.CERT_STORAGE_DIR || join(process.cwd(), 'storage', 'certificates');
@@ -72,8 +92,15 @@ export class CertificatesService {
     } catch (e) {
       this.log.warn(`PDF render failed for ${cert.code}: ${(e as Error).message}`);
     }
+    // Delivery is decoupled from issuance: with SMTP configured the e-mail goes through the Redis job queue
+    // (bounded retries + dead-letter); without SMTP it is recorded as SKIPPED. Issuance never fails on e-mail.
     try {
-      await this.deliverEmail(cert.id, {});
+      if (smtpConfigFromEnv()) {
+        const q = await this.jobs.enqueue('certificate.email', { certificateId: cert.id }, { idempotencyKey: `cert-email:${cert.id}`, maxAttempts: Math.max(1, Number(process.env.CERT_EMAIL_MAX_ATTEMPTS || 5)) });
+        if (!q.queued && !q.duplicate) await this.deliverEmail(cert.id, {}); // queue unavailable → inline fallback
+      } else {
+        await this.deliverEmail(cert.id, {});
+      }
     } catch (e) {
       this.log.warn(`Certificate email skipped for ${cert.code}: ${(e as Error).message}`);
     }
@@ -147,6 +174,20 @@ export class CertificatesService {
       if (opts.manual) throw new BadRequestException({ code: 'EMAIL_SEND_FAILED', message: 'SMTP delivery failed: ' + msg, attempts });
       return { status: 'FAILED', attempts, error: msg };
     }
+  }
+
+  /** Queues a certificate e-mail through the job queue (bounded retries, dead-letter, idempotent per certificate). */
+  async enqueueEmail(certId: string, actor?: AdminActor, ip?: string) {
+    const cert = await this.prisma.certificate.findUnique({ where: { id: certId }, select: { id: true, code: true, status: true, emailStatus: true } });
+    if (!cert) throw new NotFoundException({ code: 'CERT_NOT_FOUND', message: 'Certificate not found' });
+    if (cert.status !== 'VALID') throw new ConflictException({ code: 'CERT_NOT_ACTIVE', message: 'Only VALID certificates can be emailed.' });
+    if (cert.emailStatus === 'SENT') return { queued: false, duplicate: false, reason: 'ALREADY_SENT' };
+    if (!smtpConfigFromEnv()) throw new BadRequestException({ code: 'EMAIL_NOT_CONFIGURED', message: 'SMTP is not configured on the API host.' });
+    const max = Math.max(1, Number(process.env.CERT_EMAIL_MAX_ATTEMPTS || 5));
+    const q = await this.jobs.enqueue('certificate.email', { certificateId: cert.id }, { idempotencyKey: `cert-email:${cert.id}`, maxAttempts: max });
+    if (!q.queued && !q.duplicate) throw new ServiceUnavailableException({ code: 'QUEUE_UNAVAILABLE', message: 'The job queue is not available on this host. Use the direct send button instead.' });
+    if (actor) await this.audit(actor, 'certificate.email_queued', cert.code, { duplicate: !!q.duplicate }, ip);
+    return { queued: q.queued, duplicate: !!q.duplicate };
   }
 
   // ── student ───────────────────────────────────────────────────────────────────────────────────

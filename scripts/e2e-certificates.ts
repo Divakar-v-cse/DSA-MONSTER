@@ -25,6 +25,7 @@ const jsQR = requirec('jsqr');
 const { PNG } = requirec('pngjs');
 
 const API = 'http://127.0.0.1:4000/api/v1';
+const RUN_IP = `10.${Math.floor(Math.random() * 200) + 1}.${Math.floor(Math.random() * 250) + 1}.${Math.floor(Math.random() * 250) + 1}`; // per-run client IP: isolates shared (Redis) rate-limit buckets between runs
 const prisma = new PrismaClient({ datasources: { db: { url: databaseUrl() } } });
 const provider = new LocalSandboxProvider();
 
@@ -39,7 +40,7 @@ function check(name: string, ok: boolean, extra?: unknown) {
 class Client {
   cookies = new Map<string, string>();
   async req(method: string, path: string, body?: any, opts: { csrf?: boolean } = {}) {
-    const headers: any = {};
+    const headers: any = { 'x-forwarded-for': RUN_IP };
     if (body !== undefined) headers['content-type'] = 'application/json';
     const cookie = [...this.cookies.entries()].map(([k, v]) => `${k}=${v}`).join('; ');
     if (cookie) headers.cookie = cookie;

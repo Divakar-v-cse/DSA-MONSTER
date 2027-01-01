@@ -16,6 +16,7 @@ import { readFileSync } from 'fs';
 import { PrismaClient } from '@prisma/client';
 
 const API = 'http://127.0.0.1:4000/api/v1';
+const RUN_IP = `10.${Math.floor(Math.random() * 200) + 1}.${Math.floor(Math.random() * 250) + 1}.${Math.floor(Math.random() * 250) + 1}`; // per-run client IP: isolates shared (Redis) rate-limit buckets between runs
 const WEB = 'http://127.0.0.1:3000';
 const env: Record<string, string> = {};
 for (const line of readFileSync('apps/api/.env', 'utf8').split(/\r?\n/)) {
@@ -38,7 +39,7 @@ class Client {
   cookies = new Map<string, string>();
   lastSetCookie: string[] = [];
   async req(method: string, path: string, body?: any, opts: { csrf?: boolean; headers?: Record<string, string>; base?: string } = {}) {
-    const headers: Record<string, string> = { ...(opts.headers || {}) };
+    const headers: Record<string, string> = { 'x-forwarded-for': RUN_IP, ...(opts.headers || {}) };
     if (body !== undefined) headers['content-type'] = 'application/json';
     const cookie = [...this.cookies.entries()].map(([k, v]) => `${k}=${v}`).join('; ');
     if (cookie) headers.cookie = cookie;

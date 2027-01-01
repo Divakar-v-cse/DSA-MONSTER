@@ -13,6 +13,7 @@ import { readFileSync, existsSync } from 'fs';
 import { databaseUrl } from './db-utils';
 
 const API = 'http://127.0.0.1:4000/api/v1';
+const RUN_IP = `10.${Math.floor(Math.random() * 200) + 1}.${Math.floor(Math.random() * 250) + 1}.${Math.floor(Math.random() * 250) + 1}`; // per-run client IP: isolates shared (Redis) rate-limit buckets between runs
 const MOCK_PORT = Number(process.env.AUTH_E2E_SMTP_PORT || 2525);
 const PORTAL_PIN = process.env.PORTAL_PIN || 'Killerdivi';
 const prisma = new PrismaClient({ datasources: { db: { url: databaseUrl() } } });
@@ -46,7 +47,7 @@ const tokenFrom = (raw: string, path: string) => { const m = new RegExp(path + '
 class Client {
   cookies = new Map<string, string>(); lastSetCookie: string[] = [];
   async req(method: string, path: string, body?: any) {
-    const headers: any = {}; if (body !== undefined) headers['content-type'] = 'application/json';
+    const headers: any = { 'x-forwarded-for': RUN_IP }; if (body !== undefined) headers['content-type'] = 'application/json';
     const cookie = [...this.cookies.entries()].map(([k, v]) => `${k}=${v}`).join('; '); if (cookie) headers.cookie = cookie;
     const res = await fetch(API + path, { method, headers, body: body === undefined ? undefined : JSON.stringify(body), redirect: 'manual' });
     this.lastSetCookie = res.headers.getSetCookie();

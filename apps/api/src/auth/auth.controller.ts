@@ -1,4 +1,4 @@
-import { Body, Controller, Get, HttpCode, Post, Req, Res, UseGuards } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, Param, Post, Req, Res, UseGuards } from '@nestjs/common';
 import type { Request, Response } from 'express';
 import { AuthService, FORGOT_GENERIC } from './auth.service';
 import { ForgotPasswordDto, LoginDto, RegisterDto, ResetPasswordDto, VerifyEmailConfirmDto } from './auth.dto';
@@ -27,7 +27,7 @@ export class AuthController {
   @UseGuards(AuthThrottleGuard)
   @Post('register')
   async register(@Body() dto: RegisterDto, @Req() req: Request, @Res({ passthrough: true }) res: Response) {
-    const result = await this.auth.register(dto, clientIp(req));
+    const result = await this.auth.register(dto, clientIp(req), req.headers['user-agent']);
     this.setCookie(res, result.accessToken);
     return result;
   }
@@ -35,17 +35,48 @@ export class AuthController {
   @Public()
   @UseGuards(AuthThrottleGuard)
   @Post('login')
-  async login(@Body() dto: LoginDto, @Res({ passthrough: true }) res: Response) {
-    const result = await this.auth.login(dto);
+  async login(@Body() dto: LoginDto, @Req() req: Request, @Res({ passthrough: true }) res: Response) {
+    const result = await this.auth.login(dto, clientIp(req), req.headers['user-agent']);
     this.setCookie(res, result.accessToken);
     return result;
   }
 
   @Public()
   @Post('logout')
-  logout(@Res({ passthrough: true }) res: Response) {
+  @HttpCode(200)
+  async logout(@Req() req: Request, @Res({ passthrough: true }) res: Response) {
+    const header = req.headers?.authorization;
+    const bearer = typeof header === 'string' && header.startsWith('Bearer ') ? header.slice(7).trim() : undefined;
+    const result = await this.auth.logout(bearer || (req as any).cookies?.dsa_token);
     res.clearCookie(COOKIE, { path: '/' });
-    return { ok: true };
+    return result;
+  }
+
+  // ── session management ─────────────────────────────────────────────────────────────────────────
+  @Get('sessions')
+  sessions(@CurrentUser() user: AuthUser) {
+    return this.auth.listSessions(user.id, user.sessionId);
+  }
+
+  @Post('sessions/:id/revoke')
+  @HttpCode(200)
+  revokeSession(@CurrentUser() user: AuthUser, @Param('id') id: string) {
+    return this.auth.revokeSession(user.id, id);
+  }
+
+  @Post('sessions/revoke-others')
+  @HttpCode(200)
+  revokeOthers(@CurrentUser() user: AuthUser) {
+    return this.auth.revokeOtherSessions(user.id, user.sessionId);
+  }
+
+  /** Sign out everywhere: revokes every session and invalidates all previously issued tokens. */
+  @Post('signout-everywhere')
+  @HttpCode(200)
+  async signOutEverywhere(@CurrentUser() user: AuthUser, @Res({ passthrough: true }) res: Response) {
+    const result = await this.auth.signOutEverywhere(user.id);
+    res.clearCookie(COOKIE, { path: '/' });
+    return result;
   }
 
   @Get('me')

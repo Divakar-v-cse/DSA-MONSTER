@@ -179,16 +179,27 @@ function runProcess(command: string, args: string[], options: { cwd: string; env
 export class LocalSandboxProvider {
   readonly name = 'local' as const;
 
+  private availCache: { at: number; value: Record<LanguageKey, boolean> } | null = null;
+
+  /**
+   * Toolchain availability. Spawning `javac -version` on every call made health probes expensive under
+   * load, so the answer is cached for SANDBOX_AVAILABILITY_TTL_MS (default 60 s). Judge runs themselves
+   * are unaffected — they always execute the real toolchain.
+   */
   availability(): Record<LanguageKey, boolean> {
+    const ttl = Math.max(500, Number(process.env.SANDBOX_AVAILABILITY_TTL_MS || 60000));
+    if (this.availCache && Date.now() - this.availCache.at < ttl) return this.availCache.value;
     const hasToolchain = Boolean(toolchainDir());
     const javaOk = spawnSync('javac', ['-version'], { windowsHide: true, timeout: 4000 }).status === 0;
-    return {
+    const value: Record<LanguageKey, boolean> = {
       python: true,
       javascript: true,
       cpp: hasToolchain,
       c: hasToolchain,
       java: javaOk,
     };
+    this.availCache = { at: Date.now(), value };
+    return value;
   }
 
   private baseEnv(tmp: string, withToolchain: boolean): NodeJS.ProcessEnv {

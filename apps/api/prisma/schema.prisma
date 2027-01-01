@@ -60,6 +60,7 @@ model User {
   emailVerifiedAt DateTime?
   tokenVersion   Int       @default(0) // incremented on password reset → revokes every existing JWT
   authTokens     AuthToken[]
+  sessions       UserSession[]
   college        String    @default("Independent")
   bio            String    @default("")
   avatarKey      String    @default("byte")
@@ -1099,4 +1100,21 @@ model AuthToken {
   createdAt DateTime  @default(now())
   user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
   @@index([userId, purpose])
+}
+
+
+// ─── G4: student sessions (one row per issued JWT; enables listing, individual and global revocation) ───
+model UserSession {
+  id            String    @id @default(cuid())
+  userId        String
+  jti           String    @unique
+  ip            String?
+  userAgent     String?
+  createdAt     DateTime  @default(now())
+  lastSeenAt    DateTime  @default(now())
+  expiresAt     DateTime
+  revokedAt     DateTime?
+  revokedReason String?
+  user          User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  @@index([userId, revokedAt])
 }

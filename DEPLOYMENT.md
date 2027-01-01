@@ -228,3 +228,77 @@ comparison, preservation of students / progress / Arena submissions / owner, ret
 DNS for the sending domain: SPF (`v=spf1 include:<provider> ~all`), DKIM (provider keys), DMARC (`v=DMARC1; p=quarantine; rua=mailto:…`), and a verified From domain. Prefer the provider's SMTP relay with STARTTLS.
 
 **Tests**: `npm run e2e:auth` (40 checks) needs a capture SMTP server: start the API with `SMTP_HOST=127.0.0.1 SMTP_PORT=2525 SMTP_SECURE=false SMTP_FROM="DSA MONSTER <no-reply@dsamonster.test>"`, then run `npx tsx scripts/e2e-auth-g3.ts` (it hosts the mock SMTP on 2525 and reads the real e-mails). Browser UX: `node qa/shot-auth-g3.mjs`.
+
+
+## 8. G4 — production reliability & deployment readiness
+
+### 8.1 Shared rate limiting (Redis)
+All auth throttling now uses one Redis-backed sliding window (`src/ratelimit`) with an atomic Lua script, so every API replica sees the same counters — a client cannot get extra attempts by hitting another instance. Keys are `rl:<name>:<key>` with a TTL equal to the window.
+
+| Bucket | Key | Limit | Env |
+|---|---|---|---|
+| Student login | IP | 120 / 5 min | `AUTH_RATE_LOGIN_MAX` |
+| Student register | IP | 80 / 10 min | `AUTH_RATE_REGISTER_MAX` |
+| Verification resend | user | 3 / 15 min | — |
+| Forgot password (per IP) | IP | 10 / 15 min | — |
+| Forgot password (per e-mail) | e-mail | 3 / 15 min | — |
+| Reset password attempts | IP | 20 / 15 min | — |
+| Admin login | IP | 12 / 5 min (reset on success) | — |
+| Admin setup | IP | 8 / 10 min | — |
+| Admin PIN change | admin | 10 / 5 min | — |
+
+If Redis is unreachable the limiter degrades to a per-process window (still enforced, never fail-open) and `/health` reports `rateLimit.store: "memory"`; it reconnects automatically. Verified by `npm run e2e:fallback` (stops and restarts the `dsa-redis` container).
+
+### 8.2 Sessions
+- Every login/registration creates a `UserSession` row and a JWT bound to it (`jti`). The auth guard requires a live, non-revoked, non-expired session **and** the matching `tokenVersion`.
+- `GET /api/v1/auth/sessions` (list, marks the current device), `POST /auth/sessions/:id/revoke`, `POST /auth/sessions/revoke-others`, `POST /auth/signout-everywhere` (revokes all sessions and bumps `tokenVersion`), `POST /auth/logout` (revokes the current session server-side).
+- Password reset revokes all sessions + bumps `tokenVersion` (existing G3 behaviour) and sends the security-notice e-mail. A sign-in from an unseen (IP, browser) pair sends a security notice.
+- Student UI: `/security` (linked from the profile) — device list, revoke one, sign out other devices, sign out everywhere.
+- Deploying G4 invalidates JWTs issued before it (they have no `jti`); students simply sign in again. Accounts, progress, certificates are untouched.
+
+### 8.3 SMTP production readiness
+`SMTP_HOST`, `SMTP_PORT` (587 STARTTLS / 465 implicit TLS), `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASS`, `SMTP_FROM`, `SMTP_REQUIRE_TLS` (default true on 587), `SMTP_TLS_REJECT_UNAUTHORIZED` (default true), `SMTP_TLS_SERVERNAME`. Nothing is hardcoded.
+- Health check: `GET /api/v1/portal/system/status` (admin) performs a live SMTP `verify()` (connect + STARTTLS + auth + NOOP) and returns `email.verify.ok`. `/health` only reports `email.configured`.
+- Delivery failures: certificate e-mails go through the job queue (8.4) with bounded exponential retries; the last SMTP error is stored on the certificate (`emailLastError`) and shown in the admin certificate view.
+- DNS for the sending domain: SPF (`v=spf1 include:<provider> ~all`), DKIM (provider keys, published as CNAME/TXT), DMARC (`v=DMARC1; p=quarantine; rua=mailto:dmarc@your-domain`), plus a verified From domain/return-path at the provider. Use the provider's SMTP relay with STARTTLS on 587.
+- **Not verified against a real provider in this repo's test runs** — only against a local mock SMTP server. Real deliverability, DNS and reputation remain an operator step.
+
+### 8.4 Background jobs (Redis queue)
+`src/jobs` implements a small reliable queue on Redis: `jobs:ready` (list, BRPOP by whichever replica is free), `jobs:delayed` (zset for retry backoff), `jobs:processing`, `jobs:dead` (dead-letter list, last 500) and `jobs:data:<id>` (record, 7 days). Handlers are registered per type — currently `certificate.email`.
+- Certificate issuance **enqueues** the e-mail when SMTP is configured (dedupe key `jobs:dedupe:cert-email:<certId>` so the same certificate is never queued twice); without SMTP it is recorded as `SKIPPED`. Issuance never depends on e-mail or on the queue: if Redis is down the API falls back to inline delivery.
+- Retries: exponential backoff from `JOB_RETRY_BASE_MS` (default 15 s), capped at 10 min, at most `CERT_EMAIL_MAX_ATTEMPTS` (default 5) deliveries; then the job moves to the dead-letter list and the certificate is marked `FAILED` with `emailLastError`.
+- Idempotency: the handler skips certificates already `SENT` or revoked, and a per-job Redis lock prevents two replicas from processing the same job.
+- Operators: `GET /api/v1/portal/system/jobs` (stats + dead letters), `POST /api/v1/portal/system/jobs/:id/replay` (re-queues with a fresh attempt budget, audited as `system.job_replayed`), `POST /api/v1/portal/certificates/:id/email/queue` (queue/retry via the queue; duplicate-safe).
+
+### 8.5 Observability
+- Structured JSON logs (one line per event) with `ts, level, context, msg, requestId`; one `msg:"request"` line per HTTP request (method, path without query, status, durationMs). Secrets, tokens, cookies, PINs and e-mail addresses are redacted/masked before logging.
+- `x-request-id`: accepted from the client when present (8+ chars), generated otherwise, echoed on the response and included in error bodies and logs.
+- Unhandled errors are logged with stack server-side and answered with a generic 500 `{statusCode, code:"INTERNAL_ERROR", message, requestId}`; `HttpException` bodies keep their existing shape plus `requestId`.
+- Probes: `GET /api/v1/health` (liveness + summary incl. `rateLimit.store`, `jobs.store`, `email.configured`), `/health/live`, `/health/ready` (200 `ready`/`degraded`, 503 when the database is down). Toolchain availability is cached (`SANDBOX_AVAILABILITY_TTL_MS`, default 60 s) so probes are cheap; judge runs are never cached.
+
+### 8.6 Deployment checklist
+| Piece | What to do | Status in this repo |
+|---|---|---|
+| Web (Vercel) | Root Directory `apps/web`, install `cd ../.. && npm install`, build `cd ../.. && npm run build -w apps/web`, env `API_INTERNAL_URL` = public API URL, `NEXT_PUBLIC_SOCKET_URL` | Local production build verified; cloud deploy not re-run here |
+| API (Node/Docker) | `npm run build -w apps/api` then `node apps/api/dist/main.js`, or `docker build -f apps/api/Dockerfile -t dsa-monster-api .` | Node build + run verified locally; Dockerfile updated to ship `apps/api/assets` and a `/app/storage` volume |
+| PostgreSQL | `npm run db:migrate` (backup → `prisma migrate deploy` → drift check). Never `db push`/`migrate reset` | 6 migrations applied, `prisma migrate status` up to date |
+| Redis | `REDIS_URL` required for shared limits + jobs | Verified (incl. outage/fallback test) |
+| Certificate storage | Persistent disk/volume mounted at `CERT_STORAGE_DIR` (default `apps/api/storage/certificates`); never under the web root | Verified (git-ignored, not web-served) |
+| Env + CORS | `WEB_ORIGIN` = web origin(s); `PUBLIC_WEB_URL` for e-mail links | Verified (allowed origin reflected, unknown origin not) |
+| WebSocket | Socket.IO on the API origin; `NEXT_PUBLIC_SOCKET_URL` | Handshake verified; note: the room gateway accepts anonymous connections (room code required to join) |
+| Code execution | Local isolated sandbox by default (`JUDGE0_URL` empty); all five toolchains present | Verified |
+| Health checks | Point the platform at `/api/v1/health/ready` | Verified |
+
+### 8.7 G4 test commands
+```
+# G4 mode: two replicas sharing Redis + mock SMTP for jobs/retries
+#   env for both instances: SMTP_HOST=127.0.0.1 SMTP_PORT=2526 SMTP_SECURE=false
+#   SMTP_FROM="DSA MONSTER <no-reply@dsamonster.test>" AUTH_RATE_LOGIN_MAX=8 JOB_RETRY_BASE_MS=200 CERT_EMAIL_MAX_ATTEMPTS=4
+#   instance 1 PORT=4000, instance 2 PORT=4001
+npm run e2e:g4            # 51 checks: shared limits across replicas, sessions, job retries/dead-letter/replay, observability
+npm run e2e:journey       # 35 checks: register → verify → learn → arena → exam → certificate → verify → reset → admin
+npm run e2e:fallback      # 8 checks: Redis outage degrades safely and reconnects (stops/starts the dsa-redis container)
+npm run load:test         # latency/error budget + login burst absorbed by the limiter
+npm run check:deploy      # env, migrations, CORS, headers, storage isolation, WebSocket, sandbox
+```
+Normal mode (no SMTP env) is required for `e2e:certificates` (it asserts `emailStatus=SKIPPED`), and `e2e:auth` needs `SMTP_PORT=2525`.

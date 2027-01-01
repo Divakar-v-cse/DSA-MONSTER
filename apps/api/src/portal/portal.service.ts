@@ -3,7 +3,8 @@ import {
   NotFoundException, UnauthorizedException,
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
-import { hashPin, pinProblems, randomToken, safeEqual, sessionTtlMs, sha256, SlidingWindow, verifyPin } from './portal.util';
+import { hashPin, pinProblems, randomToken, safeEqual, sessionTtlMs, sha256, verifyPin } from './portal.util';
+import { RateLimitService } from '../ratelimit/ratelimit.service';
 import type { PortalAdmin } from './portal.guard';
 
 const MAX_FAILED = () => Math.max(3, Number(process.env.ADMIN_MAX_FAILED || 5));
@@ -23,11 +24,11 @@ const rateError = (retryAfter: number) =>
  */
 @Injectable()
 export class PortalAuthService {
-  private readonly loginLimiter = new SlidingWindow(5 * 60 * 1000, 12);
-  private readonly setupLimiter = new SlidingWindow(10 * 60 * 1000, 8);
-  private readonly pinLimiter = new SlidingWindow(5 * 60 * 1000, 10);
-
-  constructor(private readonly prisma: PrismaService) {}
+  // Shared (Redis) limits — same values as before: login 12/5min per IP, setup 8/10min per IP, PIN change 10/5min per admin.
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly rl: RateLimitService,
+  ) {}
 
   // ------------------------------------------------------------------ setup
   async setupStatus() {
@@ -37,9 +38,8 @@ export class PortalAuthService {
   }
 
   async setup(dto: { setupSecret: string; pin: string; name?: string }, ip: string, ua?: string) {
-    const wait = this.setupLimiter.retryAfter(ip);
-    if (wait) throw rateError(wait);
-    this.setupLimiter.record(ip);
+    const setupHit = await this.rl.hit('admin-setup', ip, 10 * 60 * 1000, 8);
+    if (!setupHit.allowed) throw rateError(setupHit.retryAfter);
 
     if ((await this.prisma.admin.count()) > 0) {
       throw new ConflictException({ code: 'SETUP_ALREADY_COMPLETED', message: 'The owner account already exists. Sign in with your PIN.' });
@@ -77,8 +77,8 @@ export class PortalAuthService {
   }
 
   async login(pin: string, ip: string, ua?: string) {
-    const wait = this.loginLimiter.retryAfter(ip);
-    if (wait) throw rateError(wait);
+    const loginHit = await this.rl.hit('admin-login', ip, 5 * 60 * 1000, 12);
+    if (!loginHit.allowed) throw rateError(loginHit.retryAfter);
 
     const admins = await this.prisma.admin.findMany({ where: { active: true } });
     if (!admins.length) throw new UnauthorizedException({ code: 'SETUP_REQUIRED', message: 'No admin account exists yet. Complete the one-time setup first.' });
@@ -97,7 +97,6 @@ export class PortalAuthService {
     }
 
     if (!match) {
-      this.loginLimiter.record(ip);
       if (admins.length === 1) {
         const admin = admins[0];
         const failed = admin.failedAttempts + 1;
@@ -114,7 +113,7 @@ export class PortalAuthService {
       throw new UnauthorizedException({ code: 'INVALID_PIN', message: 'Invalid PIN.' });
     }
 
-    this.loginLimiter.reset(ip);
+    await this.rl.reset('admin-login', ip);
     await this.prisma.admin.update({ where: { id: match.id }, data: { failedAttempts: 0, lockedUntil: null, lastLoginAt: new Date() } });
     const session = await this.createSession(match.id, ip, ua);
     await this.audit(match.id, 'login.success', match.id, {}, ip, match.name);
@@ -134,12 +133,11 @@ export class PortalAuthService {
 
   // ------------------------------------------------------------------ self service
   async changePin(adminId: string, currentPin: string, newPin: string, ip: string, name?: string) {
-    const wait = this.pinLimiter.retryAfter(adminId);
-    if (wait) throw rateError(wait);
+    const pinHit = await this.rl.hit('admin-pin-change', adminId, 5 * 60 * 1000, 10);
+    if (!pinHit.allowed) throw rateError(pinHit.retryAfter);
     const admin = await this.prisma.admin.findUnique({ where: { id: adminId } });
     if (!admin) throw new UnauthorizedException({ code: 'ADMIN_SESSION_INVALID', message: 'Admin account not found.' });
     if (!(await verifyPin(admin.pinHash, String(currentPin)))) {
-      this.pinLimiter.record(adminId);
       await this.audit(adminId, 'pin.change_failed', adminId, {}, ip, admin.name);
       throw new BadRequestException({ code: 'INVALID_CURRENT_PIN', message: 'Current PIN is incorrect.' });
     }
