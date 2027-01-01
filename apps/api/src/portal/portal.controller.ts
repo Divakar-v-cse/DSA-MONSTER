@@ -6,6 +6,7 @@ import { PortalAuthService } from './portal.service';
 import { PortalCatalogService } from './portal-catalog.service';
 import { PortalInsightsService } from './portal-insights.service';
 import { CertificatesService } from '../exams/certificates.service';
+import { ExamAdminService } from '../exams/exam-admin.service';
 import { ADMIN_COOKIE, ADMIN_CSRF_COOKIE, clientIp, cookieBase, sessionTtlMs } from './portal.util';
 import {
   PortalAdminActiveDto, PortalChangePinDto, PortalCreateAdminDto, PortalLoginDto, PortalResetPinDto,
@@ -28,6 +29,7 @@ export class PortalController {
     private readonly catalog: PortalCatalogService,
     private readonly insights: PortalInsightsService,
     private readonly certs: CertificatesService,
+    private readonly examAdmin: ExamAdminService,
   ) {}
 
   // ------------------------------------------------------------------ public auth endpoints
@@ -320,6 +322,66 @@ export class PortalController {
   resetPin(@Param('id') id: string, @Body() dto: PortalResetPinDto, @Req() req: any) {
     assertOwner(req.admin);
     return this.auth.resetAdminPin(id, dto.pin, req.admin, clientIp(req));
+  }
+
+  // ------------------------------------------------------------------ final exam definitions (G2c)
+  @Get('final-exams')
+  @UseGuards(AdminSessionGuard)
+  finalExamList() {
+    return this.examAdmin.list();
+  }
+
+  @Get('final-exams/:id')
+  @UseGuards(AdminSessionGuard)
+  finalExamDetail(@Param('id') id: string) {
+    return this.examAdmin.detail(id);
+  }
+
+  @Post('final-exams')
+  @UseGuards(AdminSessionGuard)
+  finalExamCreate(@Body() body: any, @Req() req: any) {
+    return this.examAdmin.create(body, req.admin, clientIp(req));
+  }
+
+  @Patch('final-exams/:id')
+  @UseGuards(AdminSessionGuard)
+  finalExamUpdate(@Param('id') id: string, @Body() body: any, @Req() req: any) {
+    return this.examAdmin.update(id, body, req.admin, clientIp(req));
+  }
+
+  @Post('final-exams/:id/publish')
+  @HttpCode(200)
+  @UseGuards(AdminSessionGuard)
+  finalExamPublish(@Param('id') id: string, @Req() req: any) {
+    return this.examAdmin.publish(id, req.admin, clientIp(req));
+  }
+
+  @Post('final-exams/:id/unpublish')
+  @HttpCode(200)
+  @UseGuards(AdminSessionGuard)
+  finalExamUnpublish(@Param('id') id: string, @Req() req: any) {
+    return this.examAdmin.unpublish(id, req.admin, clientIp(req));
+  }
+
+  @Post('final-exams/:id/archive')
+  @HttpCode(200)
+  @UseGuards(AdminSessionGuard)
+  finalExamArchive(@Param('id') id: string, @Req() req: any) {
+    return this.examAdmin.archive(id, req.admin, clientIp(req));
+  }
+
+  @Post('final-exams/:id/restore')
+  @HttpCode(200)
+  @UseGuards(AdminSessionGuard)
+  finalExamRestore(@Param('id') id: string, @Req() req: any) {
+    return this.examAdmin.restore(id, req.admin, clientIp(req));
+  }
+
+  @Post('certificates/:id/email')
+  @HttpCode(200)
+  @UseGuards(AdminSessionGuard)
+  certificateEmail(@Param('id') id: string, @Req() req: any) {
+    return this.certs.deliverEmail(id, { manual: true, actor: req.admin, ip: clientIp(req) });
   }
 
   // ------------------------------------------------------------------ certificates (G2)

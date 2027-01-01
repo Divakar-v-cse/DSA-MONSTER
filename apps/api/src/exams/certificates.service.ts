@@ -4,6 +4,7 @@ import { join } from 'path';
 import { PrismaService } from '../prisma/prisma.service';
 import { renderCertificatePdf } from './certificate-pdf';
 import { isCertificateCode, makeCertificateCode } from './exams.util';
+import { sendCertificateMail, smtpConfigFromEnv } from './certificate-mailer';
 
 // eslint-disable-next-line @typescript-eslint/no-var-requires
 const QRCode: any = require('qrcode');
@@ -71,6 +72,11 @@ export class CertificatesService {
     } catch (e) {
       this.log.warn(`PDF render failed for ${cert.code}: ${(e as Error).message}`);
     }
+    try {
+      await this.deliverEmail(cert.id, {});
+    } catch (e) {
+      this.log.warn(`Certificate email skipped for ${cert.code}: ${(e as Error).message}`);
+    }
     return { certificate: cert, created: true };
   }
 
@@ -102,6 +108,45 @@ export class CertificatesService {
 
   private async audit(actor: AdminActor, action: string, target: string, detail: any, ip?: string) {
     await this.prisma.adminAuditLog.create({ data: { adminId: actor.id, adminName: actor.name, action, target, detail, ip: ip ?? null } });
+  }
+
+  /**
+   * Optional e-mail delivery. Auto path never throws; manual path (admin "send / retry") reports errors.
+   * Status transitions: PENDING → SENT | FAILED | SKIPPED (SMTP not configured). Attempts are capped.
+   */
+  async deliverEmail(certId: string, opts: { manual?: boolean; actor?: AdminActor; ip?: string } = {}) {
+    const cert = await this.prisma.certificate.findUnique({ where: { id: certId }, include: { user: { select: { email: true, name: true, username: true } } } });
+    if (!cert) throw new NotFoundException({ code: 'CERT_NOT_FOUND', message: 'Certificate not found' });
+    const max = Math.max(1, Number(process.env.CERT_EMAIL_MAX_ATTEMPTS || 5));
+    if (cert.status !== 'VALID') {
+      if (opts.manual) throw new ConflictException({ code: 'CERT_NOT_ACTIVE', message: 'Only VALID certificates can be emailed.' });
+      return { status: cert.emailStatus, skipped: 'not_valid' };
+    }
+    if (cert.emailStatus === 'SENT' && !opts.manual) return { status: 'SENT' };
+    // the retry cap is enforced before configuration: an exhausted certificate never attempts delivery again
+    if (cert.emailAttempts >= max) {
+      if (opts.manual) throw new BadRequestException({ code: 'EMAIL_RETRY_LIMIT', message: 'E-mail retry limit reached (' + max + ' attempts).' });
+      return { status: cert.emailStatus, skipped: 'attempts_exhausted' };
+    }
+    const cfg = smtpConfigFromEnv();
+    if (!cfg) {
+      await this.prisma.certificate.update({ where: { id: certId }, data: { emailStatus: 'SKIPPED', emailLastError: 'SMTP is not configured on the API host' } });
+      if (opts.manual) throw new BadRequestException({ code: 'EMAIL_NOT_CONFIGURED', message: 'SMTP is not configured. Set SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASS and SMTP_FROM on the API host.' });
+      return { status: 'SKIPPED' };
+    }
+    const attempts = cert.emailAttempts + 1;
+    try {
+      const pdf = await this.ensurePdf(cert);
+      await sendCertificateMail(cfg, { to: cert.user.email, name: cert.user.name || cert.user.username || 'Monster', courseTitle: cert.courseTitle, code: cert.code, verifyUrl: this.verifyUrl(cert.code), scorePercent: cert.scorePercent, issuedAt: cert.issuedAt, pdf });
+      await this.prisma.certificate.update({ where: { id: certId }, data: { emailStatus: 'SENT', emailAttempts: attempts, emailLastError: null, emailedAt: new Date() } });
+      if (opts.manual && opts.actor) await this.audit(opts.actor, 'certificate.email_sent', cert.code, { attempt: attempts }, opts.ip);
+      return { status: 'SENT', attempts };
+    } catch (e: any) {
+      const msg = String(e?.message || 'SMTP delivery failed').slice(0, 400);
+      await this.prisma.certificate.update({ where: { id: certId }, data: { emailStatus: 'FAILED', emailAttempts: attempts, emailLastError: msg } });
+      if (opts.manual) throw new BadRequestException({ code: 'EMAIL_SEND_FAILED', message: 'SMTP delivery failed: ' + msg, attempts });
+      return { status: 'FAILED', attempts, error: msg };
+    }
   }
 
   // ── student ───────────────────────────────────────────────────────────────────────────────────
@@ -170,7 +215,7 @@ export class CertificatesService {
       page, pages: Math.max(1, Math.ceil(total / take)), total,
       rows: rows.map((c) => ({
         id: c.id, code: c.code, recipientName: c.recipientName, studentEmail: c.user.email, username: c.user.username, courseTitle: c.courseTitle,
-        type: c.type, scope: c.scope, scorePercent: c.scorePercent, issuedAt: c.issuedAt, status: c.status, revokedAt: c.revokedAt, revokedReason: c.revokedReason,
+        type: c.type, scope: c.scope, scorePercent: c.scorePercent, issuedAt: c.issuedAt, status: c.status, revokedAt: c.revokedAt, revokedReason: c.revokedReason, emailStatus: c.emailStatus,
       })),
     };
   }
@@ -199,6 +244,7 @@ export class CertificatesService {
     return {
       id: cert.id, code: cert.code, status: cert.status, type: cert.type, scope: cert.scope, courseTitle: cert.courseTitle, recipientName: cert.recipientName,
       scorePercent: cert.scorePercent, issuedAt: cert.issuedAt, revokedAt: cert.revokedAt, revokedReason: cert.revokedReason, revokedBy: cert.revokedBy,
+      emailStatus: cert.emailStatus, emailAttempts: cert.emailAttempts, emailLastError: cert.emailLastError, emailedAt: cert.emailedAt,
       examSlug: cert.examSlug, verifyUrl: this.verifyUrl(cert.code), hasPdf: !!cert.pdfPath,
       student: { email: cert.user.email, name: cert.user.name, username: cert.user.username },
       events: cert.events.map((e) => ({ id: e.id, action: e.action, reason: e.reason, actorType: e.actorType, actorName: e.actorName, createdAt: e.createdAt })),

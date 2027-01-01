@@ -194,6 +194,12 @@ comparison, preservation of students / progress / Arena submissions / owner, ret
 
 ## 6. Final exams & certificates (G2)
 
+- Optional e-mail delivery: `SMTP_HOST`, `SMTP_PORT` (default 587), `SMTP_SECURE` ("true" for 465), `SMTP_USER`, `SMTP_PASS`, `SMTP_FROM`. Unset → issuance still succeeds and the certificate records `emailStatus=SKIPPED`. Manual send/retry: admin → Certificates → Manage → Send / retry (cap `CERT_EMAIL_MAX_ATTEMPTS`, default 5; failures stored as `FAILED` + `emailLastError`). Verify the SMTP integration without real credentials: `npm run check:email` (local mock SMTP server).
+- Admin exam editor: portal → Examinations (`/admin/exams`): create / edit / publish / unpublish / archive / restore exam definitions (MCQ, OUTPUT, DEBUG, CODING); server-side validation (3–60 questions, points 1–20, ≥ 1 coding + ≥ 1 theory, total ≥ 3 pts, language checks, Arena problem existence); audit actions `exam.*`. Correct answers are only returned to authenticated admins.
+- Migrations: `20270101050255_final_exams_certificates` (exams + certificates), `exam_archive_and_email_delivery` (archivedAt, email fields), `exam_scope_not_unique` (several exams may share a certificate scope; the certificate stays unique per student+scope).
+- PDF visual QA: `qa/cert-sample-track.png` / `qa/cert-sample-dsa.png` are rasterised from the generated PDFs (pdf-to-png-converter) and were inspected for layout.
+
+
 - Migration `20270101050255_final_exams_certificates` adds `FinalExam`, `FinalExamQuestion`, `FinalExamAttempt`, `Certificate`, `CertificateEvent`.
 - Seed the exam definitions after migrating (idempotent, never touches users/progress/certificates):
   \`npm run seed:exams\` (script `scripts/seed-final-exams.ts`, content in `apps/api/prisma/data/final-exams.ts`).

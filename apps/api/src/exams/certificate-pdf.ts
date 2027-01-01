@@ -121,7 +121,7 @@ export async function renderCertificatePdf(input: CertificatePdfInput): Promise<
       // signature block bottom-left
       doc.lineWidth(0.8).moveTo(78, H - 84).lineTo(268, H - 84).stroke('#FFC24D88');
       doc.font('Helvetica-Bold').fontSize(9.5).fillColor(IVORY).text('DSA MONSTER Examination Board', 78, H - 76);
-      doc.font('Helvetica').fontSize(7.5).fillColor(MUTED).text('Verified digital certificate · dsa-monster', 78, H - 63);
+      doc.font('Helvetica').fontSize(7.5).fillColor(MUTED).text('Digitally issued · publicly verifiable', 78, H - 63);
 
       // footer centre
       doc.font('Helvetica').fontSize(7).fillColor('#8B7BA8');

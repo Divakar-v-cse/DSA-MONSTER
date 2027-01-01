@@ -981,7 +981,8 @@ model FinalExam {
   id                 String              @id @default(cuid())
   slug               String              @unique
   kind               String              // TRACK | DSA
-  scope              String              @unique // 'python' | 'c' | 'cpp' | 'java' | 'javascript' | 'DSA' (also the certificate scope)
+  scope              String              // 'python' | 'c' | 'cpp' | 'java' | 'javascript' | 'DSA' (certificate family; several exams may share it)
+  @@index([scope])
   languageKey        String?
   title              String
   titleKn            String?
@@ -992,6 +993,7 @@ model FinalExam {
   requiresTopicsOf   String?             // language key whose published topics must all be completed, or 'ALL'
   requiresCertsOf    String?             // 'ALL' → student must hold every TRACK certificate
   published          Boolean             @default(true)
+  archivedAt         DateTime?
   createdAt          DateTime            @default(now())
   updatedAt          DateTime            @updatedAt
   questions          FinalExamQuestion[]
@@ -1056,6 +1058,10 @@ model Certificate {
   revokedReason String?
   revokedBy     String?
   pdfPath       String?
+  emailStatus   String             @default("PENDING") // PENDING | SENT | FAILED | SKIPPED
+  emailAttempts Int                @default(0)
+  emailLastError String?
+  emailedAt     DateTime?
   user          User               @relation(fields: [userId], references: [id], onDelete: Cascade)
   events        CertificateEvent[]
   @@unique([userId, scope])

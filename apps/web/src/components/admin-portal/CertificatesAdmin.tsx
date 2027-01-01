@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
-import { Award, Ban, CheckCircle2, RefreshCcw, RotateCcw, Search, ShieldAlert } from 'lucide-react';
+import { Award, Ban, CheckCircle2, Mail, RefreshCcw, RotateCcw, Search, ShieldAlert } from 'lucide-react';
 import { adminGet, adminPost } from '@/lib/adminApi';
 import { btnGhost, btnPrimary, ErrorBox, Field, inputCls, Loading, ModalBox, Pager, Panel, Stat, textareaCls } from './portalUi';
 
@@ -28,6 +28,20 @@ export function CertificatesAdmin() {
   useEffect(() => { load(); }, [load]);
 
   const open = async (id: string) => { setMsg(''); setReason(''); setDetail(null); try { setDetail(await adminGet(`/certificates/${id}`)); } catch (e: any) { setError(e.message); } };
+  const sendEmail = async () => {
+    if (!detail) return;
+    setBusy(true); setMsg('');
+    try {
+      const r = await adminPost(`/certificates/${detail.id}/email`, {});
+      setMsg(r.status === 'SENT' ? `E-mail sent to the student (attempt ${r.attempts}).` : `E-mail status: ${r.status}`);
+    } catch (e: any) {
+      setMsg(e.message || 'E-mail could not be sent');
+    } finally {
+      setBusy(false);
+      try { setDetail(await adminGet(`/certificates/${detail.id}`)); load(); } catch { /* keep current view */ }
+    }
+  };
+
   const act = async (kind: 'revoke' | 'reinstate') => {
     if (!detail) return;
     setBusy(true); setMsg('');
@@ -133,6 +147,14 @@ export function CertificatesAdmin() {
                   </li>
                 ))}
               </ol>
+            </div>
+
+            <div className="rounded-xl border border-white/10 bg-white/[0.02] p-3 text-xs">
+              <p className="text-[10px] uppercase tracking-wider text-muted">E-mail delivery (optional)</p>
+              <p className="mt-1 text-frost">Status: <span className="font-mono text-cyan">{detail.emailStatus || 'PENDING'}</span> · attempts {detail.emailAttempts ?? 0}{detail.emailedAt ? ' · sent ' + fmt(detail.emailedAt) : ''}</p>
+              {detail.emailLastError && <p className="mt-0.5 text-muted">Last note: {detail.emailLastError}</p>}
+              <p className="mt-0.5 text-[11px] text-muted">SMTP is configured only on the API host (SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASS, SMTP_FROM). Until then the status stays SKIPPED and issuance is never blocked. Retries are capped.</p>
+              <button className={btnGhost + ' mt-2'} onClick={sendEmail} disabled={busy || detail.status !== 'VALID'}><Mail className="h-3.5 w-3.5" /> {detail.emailStatus === 'SENT' ? 'Send again' : 'Send / retry certificate e-mail'}</button>
             </div>
 
             {msg && <p className="rounded-lg border border-cyan/30 bg-cyan/5 px-3 py-2 text-xs text-cyan">{msg}</p>}

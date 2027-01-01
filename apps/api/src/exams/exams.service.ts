@@ -77,7 +77,7 @@ export class ExamsService {
   }
 
   async list(userId: string) {
-    const exams = await this.prisma.finalExam.findMany({ where: { published: true }, orderBy: [{ kind: 'asc' }, { createdAt: 'asc' }] });
+    const exams = await this.prisma.finalExam.findMany({ where: { published: true, archivedAt: null }, orderBy: [{ kind: 'asc' }, { createdAt: 'asc' }] });
     const out = [];
     for (const e of exams) {
       const el = await this.eligibility(userId, e);
@@ -106,7 +106,7 @@ export class ExamsService {
 
   async detail(userId: string, slug: string) {
     const exam = await this.loadExam(slug);
-    if (!exam.published) throw new NotFoundException({ code: 'EXAM_NOT_FOUND', message: 'Exam not found' });
+    if (!exam.published || exam.archivedAt) throw new NotFoundException({ code: 'EXAM_NOT_FOUND', message: 'Exam not found' });
     const el = await this.eligibility(userId, exam);
     const active = await this.prisma.finalExamAttempt.findFirst({ where: { userId, examId: exam.id, status: 'IN_PROGRESS' }, orderBy: { startedAt: 'desc' } });
     let activeAttempt: any = null;
@@ -128,7 +128,7 @@ export class ExamsService {
 
   async start(userId: string, slug: string) {
     const exam = await this.loadExam(slug);
-    if (!exam.published) throw new NotFoundException({ code: 'EXAM_NOT_FOUND', message: 'Exam not found' });
+    if (!exam.published || exam.archivedAt) throw new NotFoundException({ code: 'EXAM_NOT_FOUND', message: 'Exam not found' });
     const el = await this.eligibility(userId, exam);
     if (el.passed) throw new ConflictException({ code: 'EXAM_ALREADY_PASSED', message: 'You already passed this final examination.' });
     if (el.reasons.includes('TRACK_CURRICULUM_INCOMPLETE') || el.reasons.includes('TRACK_CERTIFICATES_MISSING') || el.reasons.includes('EXAM_NOT_PUBLISHED')) {
