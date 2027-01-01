@@ -24,7 +24,9 @@ export class RedisService implements OnModuleInit, OnModuleDestroy {
       lazyConnect: true,
       maxRetriesPerRequest: 1,
       enableOfflineQueue: false,
-      retryStrategy: (times) => (times > 5 ? null : Math.min(times * 200, 1500)),
+      // Never give up: a Redis outage longer than a few seconds used to exhaust this strategy and the
+      // cache client stayed disconnected forever (readiness stuck on "degraded"). Backoff is capped at 3s.
+      retryStrategy: (times) => Math.min(times * 250, 3000),
     });
     this.client.on('ready', () => {
       this.ready = true;

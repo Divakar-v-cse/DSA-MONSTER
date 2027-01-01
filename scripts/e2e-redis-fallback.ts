@@ -56,6 +56,10 @@ async function main() {
   }
   check(`in-memory fallback still rate limits (first ${max} attempts handled, next ones 429)`, codes.slice(0, max).every((c) => c === 401) && codes.slice(max).every((c) => c === 429), { max, tail: codes.slice(-3) });
 
+  // Keep Redis down longer than the old 5-retry budget (~4.5s) so the cache client's reconnect is really tested.
+  console.log('— holding the outage (12s) —');
+  await wait(12000);
+
   console.log('— starting dsa-redis again —');
   docker('start dsa-redis');
   const back = await until(async () => { const h = await health(); return h.rateLimit?.store === 'redis' && h.jobs?.store === 'redis' ? h : null; }, 40000);
